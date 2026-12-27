@@ -28,7 +28,7 @@ services:
       # they never appear in the repo. OpenRouter is tried first when its key
       # exists; Groq answers if it does not.
       - key: ASSISTANT_PROVIDER
-        value: "openrouter"
+        value: "groq"
       - key: OPENROUTER_API_KEY
         sync: false
       - key: GROQ_API_KEY

@@ -16,7 +16,7 @@ export function AskPage() {
   const [params, setParams] = useSearchParams();
   const query = params.get("q") || "";
   const [text, setText] = useState(query);
-  const { answer, status, loading, error, ask } = useAskKitsune();
+  const { answer, streamedIntro, status, loading, error, ask } = useAskKitsune();
 
   // One effect, keyed on the URL question: opening /ask?q=... runs it, and
   // pressing back to a previous question runs that one again.
@@ -68,13 +68,27 @@ export function AskPage() {
 
       {error && <p className="error ask-page__error">{error}</p>}
 
-      {loading && (
+      {loading && !streamedIntro && (
         <div className="ask-skeleton" aria-live="polite">
           <div className="ask-skeleton__line" />
           {[0, 1, 2].map((index) => (
             <div key={index} className="ask-skeleton__card" />
           ))}
         </div>
+      )}
+
+      {loading && streamedIntro && (
+        <section className="ask-answer ask-answer--live" aria-live="polite">
+          <p className="ask-answer__intro">
+            {streamedIntro}
+            <span className="ask-caret" aria-hidden="true" />
+          </p>
+          <div className="ask-skeleton">
+            {[0, 1, 2].map((index) => (
+              <div key={index} className="ask-skeleton__card" />
+            ))}
+          </div>
+        </section>
       )}
 
       {!loading && answer && (

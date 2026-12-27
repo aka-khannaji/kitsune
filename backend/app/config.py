@@ -35,6 +35,10 @@ class Settings:
     # model for the request. Every entry it can choose is free, so no request
     # can ever be billed. For Groq this would be a concrete model id instead.
     assistant_model: str = os.getenv("ASSISTANT_MODEL", "openrouter/free")
+    # How long a provider gets to produce its first token before we give up and
+    # move on. This is what keeps a slow free route from holding the page: the
+    # answer streams from whoever starts talking first.
+    assistant_first_token_ms: int = int(os.getenv("ASSISTANT_FIRST_TOKEN_MS", "1500"))
     # OpenRouter's free allowance is 50 requests a day while the account holds no
     # credit (more once it does). We stop at 40 so a busy day cannot turn into
     # provider errors, and Groq's own free 100/day still fits under this number.

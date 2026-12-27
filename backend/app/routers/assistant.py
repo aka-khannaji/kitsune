@@ -6,7 +6,10 @@ means the flow can be tested without HTTP.
 """
 from __future__ import annotations
 
+import json
+
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import assistant
@@ -20,6 +23,39 @@ router = APIRouter(prefix="/api/assistant", tags=["assistant"])
 # One bucket per browser session, not per user: the assistant works signed out.
 # Cached answers are served before this is charged, so repeats stay free.
 ask_limiter = TokenBucket(settings.assistant_per_minute)
+
+
+@router.post("/stream")
+async def stream_endpoint(payload: AskIn, session: AsyncSession = Depends(get_session)):
+    """Same question, streamed back as Server-Sent Events.
+
+    Each event is one JSON object on a `data:` line:
+      start  - what the question was understood as, and which providers will be tried
+      delta  - a piece of the intro sentence, rendered as it arrives
+      done   - the finished answer, already validated against the catalogue
+
+    The rate limit is charged here too, before any provider is touched.
+    """
+    if not await ask_limiter.take(payload.session_id):
+        raise HTTPException(
+            status_code=429,
+            detail="Give it a few seconds - the assistant answers a handful of questions a minute.",
+            headers={"Retry-After": "20"},
+        )
+
+    async def events():
+        try:
+            async for event in assistant.ask_stream(session, payload.query):
+                yield f"data: {json.dumps(event)}\n\n"
+        except Exception as exc:  # never leave the stream hanging
+            print(f"[ask] stream failed: {type(exc).__name__}: {exc}", flush=True)
+            yield f"data: {json.dumps({'type': 'error', 'message': 'The assistant could not answer just now.'})}\n\n"
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
 
 
 @router.post("/ask", response_model=AskOut)
@@ -49,10 +85,17 @@ async def status(session: AsyncSession = Depends(get_session)):
                 "remaining": max(0, provider.daily_limit - used),
             }
         )
+    for entry in entries:
+        entry.update(assistant.PROVIDER_STATE.get(entry["provider"], {}))
+        entry.setdefault("successes", 0)
+        entry.setdefault("failures", 0)
+        entry.setdefault("last_error", None)
+
     return {
         "configured": bool(entries),
         "primary": entries[0] if entries else None,
         "providers": entries,
         "remaining": sum(entry["remaining"] for entry in entries),
         "cache_days": settings.assistant_cache_days,
+        "first_token_ms": settings.assistant_first_token_ms,
     }
