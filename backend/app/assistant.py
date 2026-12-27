@@ -198,7 +198,10 @@ def provider_chain() -> list[Provider]:
         # Groq's free tier is 100 requests a day at 10 a minute.
         daily_limit=min(settings.assistant_daily_limit * 2, 80),
         timeout_seconds=10.0,
-        tokens_per_minute=8000,
+        # Groq counts prompt, completion and reasoning tokens against 8,000 a
+        # minute. Two calls go out per question, so the pacer budgets 6,000 and
+        # keeps the rest as headroom instead of spending it and getting a 429.
+        tokens_per_minute=6000,
         request_extras={"reasoning_effort": "low"},
         extra_headers={},
     )
@@ -1423,7 +1426,7 @@ async def ask_stream(session: AsyncSession, question: str):
 
         try:
             # Phase one: the model picks the AniList filters, we run the search.
-            if not await pacer_for(provider).spend(700):
+            if not await pacer_for(provider).spend(1000, max_wait=20.0):
                 raise RuntimeError("token budget busy for the filter call")
             tool_args = await choose_filters(provider, question, filters)
             results = await anilist_search(session, tool_args)
@@ -1445,7 +1448,7 @@ async def ask_stream(session: AsyncSession, question: str):
 
             facts = set_facts(results)
             messages = build_answer_messages(question, results, filters, facts)
-            if not await pacer_for(provider).spend(prompt_token_estimate(messages)):
+            if not await pacer_for(provider).spend(prompt_token_estimate(messages) + 700, max_wait=20.0):
                 raise RuntimeError("token budget busy for the answer call")
 
             by_id = {item["anilist_id"]: item for item in results}
@@ -1468,7 +1471,7 @@ async def ask_stream(session: AsyncSession, question: str):
                 raise RuntimeError("stream ended without a reply")
             answer, usage = final
         except Exception as exc:
-            failure = f"{provider.name} did not answer ({type(exc).__name__})."
+            failure = "The assistant could not answer just now."
             note_provider_result(provider, False, str(exc))
             continue
 
