@@ -1,0 +1,327 @@
+"""Catalogue endpoints: home rows, search, one title with its watch offers."""
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from ..db import get_session
+from ..models import Comment, Rating, Title, TitleStats, WatchlistItem, WatchProgress
+from ..realtime import manager
+from ..schemas import (
+    CharacterOut,
+    CommentOut,
+    HomeOut,
+    OfferOut,
+    ProviderGroup,
+    RowOut,
+    TitleCard,
+    TitleDetail,
+    UserOut,
+    WatchBlock,
+)
+from ..security import optional_user
+from ..models import User
+
+router = APIRouter(prefix="/api/catalog", tags=["catalog"])
+
+GROUP_LABELS = [
+    ("FLATRATE", "flatrate", "Included with a subscription", "Stream free if you already pay for the service"),
+    ("FREE", "free", "Free to watch", "No subscription and no ads"),
+    ("ADS", "ads", "Free with ads", "Ad-supported, no subscription needed"),
+    ("RENT", "rent", "Rent", "Pay per title, usually for 48 hours"),
+    ("BUY", "buy", "Buy", "Keep it in your library"),
+]
+
+
+def media_url(filename: str | None) -> str | None:
+    return f"/media/{filename}" if filename else None
+
+
+def card(title: Title, stats: TitleStats | None, *, in_watchlist: bool = False,
+         progress: float | None = None) -> TitleCard:
+    return TitleCard(
+        id=title.id,
+        slug=title.slug,
+        title=title.title,
+        poster=media_url(title.poster),
+        banner=media_url(title.banner),
+        accent=title.accent,
+        year=title.year,
+        episodes=title.episodes,
+        format=title.format,
+        score=float(title.score) if title.score is not None else None,
+        genres=list(title.genres or []),
+        synopsis=(title.synopsis or "")[:320],
+        rating_avg=float(stats.rating_avg) if stats else 0.0,
+        rating_count=stats.rating_count if stats else 0,
+        comment_count=stats.comment_count if stats else 0,
+        in_watchlist=in_watchlist,
+        progress_percent=progress,
+    )
+
+
+async def _stats_map(session: AsyncSession, ids: list[int]) -> dict[int, TitleStats]:
+    if not ids:
+        return {}
+    rows = (await session.execute(select(TitleStats).where(TitleStats.title_id.in_(ids)))).scalars()
+    return {s.title_id: s for s in rows}
+
+
+async def _watchlist_ids(session: AsyncSession, user: User | None) -> set[int]:
+    if user is None:
+        return set()
+    rows = await session.execute(select(WatchlistItem.title_id).where(WatchlistItem.user_id == user.id))
+    return {r[0] for r in rows}
+
+
+async def _titles_by_bucket(session: AsyncSession, bucket: str, limit: int) -> list[Title]:
+    rows = await session.execute(
+        select(Title)
+        .where(Title.buckets.contains([bucket]))
+        .order_by(Title.popularity.desc().nullslast())
+        .limit(limit)
+    )
+    return list(rows.scalars())
+
+
+@router.get("/home", response_model=HomeOut)
+async def home(
+    session: AsyncSession = Depends(get_session),
+    user: User | None = Depends(optional_user),
+):
+    wl = await _watchlist_ids(session, user)
+
+    trending = await _titles_by_bucket(session, "trending", 24)
+    top = await _titles_by_bucket(session, "top", 10)
+    seasonal = await _titles_by_bucket(session, "seasonal", 18)
+    classics = await _titles_by_bucket(session, "classics", 18)
+    popular = await _titles_by_bucket(session, "popular", 24)
+
+    hero_pool = [t for t in popular if t.banner][:6] or popular[:6]
+
+    progress_rows: list[tuple[Title, WatchProgress]] = []
+    if user is not None:
+        res = await session.execute(
+            select(Title, WatchProgress)
+            .join(WatchProgress, WatchProgress.title_id == Title.id)
+            .where(WatchProgress.user_id == user.id)
+            .order_by(WatchProgress.updated_at.desc())
+            .limit(12)
+        )
+        progress_rows = [(t, p) for t, p in res.all()]
+
+    ids = {t.id for t in trending + top + seasonal + classics + popular + hero_pool}
+    ids |= {t.id for t, _ in progress_rows}
+    stats = await _stats_map(session, sorted(ids))
+
+    def make_row(key: str, label: str, titles: list[Title], subtitle: str | None = None,
+                 kind: str = "poster") -> RowOut | None:
+        if not titles:
+            return None
+        return RowOut(
+            key=key,
+            title=label,
+            subtitle=subtitle,
+            kind=kind,
+            items=[card(t, stats.get(t.id), in_watchlist=t.id in wl) for t in titles],
+        )
+
+    rows: list[RowOut] = []
+    if progress_rows:
+        rows.append(
+            RowOut(
+                key="continue",
+                title="Continue watching",
+                subtitle=f"{user.display_name}, pick up where you left off" if user else None,
+                kind="continue",
+                items=[
+                    card(
+                        t,
+                        stats.get(t.id),
+                        in_watchlist=t.id in wl,
+                        progress=round(min(100.0, 100.0 * p.position_seconds / max(p.duration_seconds, 1)), 1),
+                    )
+                    for t, p in progress_rows
+                ],
+            )
+        )
+    for row in (
+        make_row("trending", "Trending now", trending, "What everyone is bingeing this week"),
+        make_row("top", "Top 10 this week", top, "Ranked by community score", kind="ranked"),
+        make_row("seasonal", "New this season", seasonal, "Fall 2026 simulcasts"),
+        make_row("classics", "All-time fan favourites", classics),
+        make_row("popular", "Because you watch anime", popular),
+    ):
+        if row:
+            rows.append(row)
+
+    if user is not None:
+        my_list_rows = await session.execute(
+            select(Title).join(WatchlistItem, WatchlistItem.title_id == Title.id)
+            .where(WatchlistItem.user_id == user.id).order_by(WatchlistItem.created_at.desc()).limit(20)
+        )
+        my_list = list(my_list_rows.scalars())
+        row = make_row("mylist", "My list", my_list, "Saved for later")
+        if row:
+            rows.append(row)
+
+    return HomeOut(
+        hero=[card(t, stats.get(t.id), in_watchlist=t.id in wl) for t in hero_pool],
+        rows=rows,
+        live=manager.stats(),
+    )
+
+
+@router.get("/search", response_model=list[TitleCard])
+async def search(
+    q: str = Query("", max_length=80),
+    genre: str | None = None,
+    limit: int = Query(40, ge=1, le=60),
+    session: AsyncSession = Depends(get_session),
+    user: User | None = Depends(optional_user),
+):
+    stmt = select(Title)
+    if q.strip():
+        like = f"%{q.strip()}%"
+        stmt = stmt.where(
+            or_(Title.title.ilike(like), Title.title_romaji.ilike(like), Title.title_native.ilike(like))
+        )
+    if genre:
+        stmt = stmt.where(Title.genres.contains([genre]))
+    stmt = stmt.order_by(Title.popularity.desc().nullslast()).limit(limit)
+    titles = list((await session.execute(stmt)).scalars())
+    stats = await _stats_map(session, [t.id for t in titles])
+    wl = await _watchlist_ids(session, user)
+    return [card(t, stats.get(t.id), in_watchlist=t.id in wl) for t in titles]
+
+
+@router.get("/genres", response_model=list[dict])
+async def genres(session: AsyncSession = Depends(get_session)):
+    rows = await session.execute(select(func.unnest(Title.genres).label("g"), func.count()).group_by("g").order_by(func.count().desc()))
+    return [{"genre": g, "count": c} for g, c in rows.all()]
+
+
+def watch_block(title: Title, region: str) -> WatchBlock:
+    """Group offers the way a person thinks about them: what is included, what is
+    free, what is free with ads, what costs money."""
+    offers = [o for o in title.offers if o.region == region]
+    groups: list[ProviderGroup] = []
+    for monetization, key, label, note in GROUP_LABELS:
+        picked: dict[str, OfferOut] = {}
+        best_rank: dict[str, int] = {}
+        for offer in offers:
+            if offer.monetization != monetization:
+                continue
+            # JustWatch lists the same provider once per quality tier (SD/HD/4K);
+            # a person only wants to see the provider once, at its best quality.
+            rank = {"4K": 3, "HD": 2, "SD": 1}.get(offer.presentation or "", 0)
+            if offer.provider_key in picked and best_rank[offer.provider_key] >= rank:
+                continue
+            best_rank[offer.provider_key] = rank
+            picked[offer.provider_key] = OfferOut(
+                    provider=offer.provider,
+                    provider_key=offer.provider_key,
+                    icon=offer.icon,
+                    monetization=offer.monetization,
+                    url=offer.url,
+                    price=float(offer.price) if offer.price is not None else None,
+                    currency=offer.currency,
+                )
+        if picked:
+            groups.append(
+                ProviderGroup(
+                    key=key,
+                    label=label,
+                    note=note,
+                    offers=sorted(picked.values(), key=lambda o: o.provider),
+                )
+            )
+    return WatchBlock(
+        region=region,
+        groups=groups,
+        attribution="Streaming availability by JustWatch",
+        updated="checked today",
+    )
+
+
+@router.get("/titles/{slug}", response_model=TitleDetail)
+async def title_detail(
+    slug: str,
+    region: str = Query("IN", min_length=2, max_length=2),
+    session: AsyncSession = Depends(get_session),
+    user: User | None = Depends(optional_user),
+):
+    row = await session.execute(
+        select(Title)
+        .options(selectinload(Title.characters), selectinload(Title.offers))
+        .where(Title.slug == slug)
+    )
+    title = row.scalar_one_or_none()
+    if title is None:
+        raise HTTPException(404, "Title not found")
+
+    stats = (await session.execute(select(TitleStats).where(TitleStats.title_id == title.id))).scalar_one_or_none()
+    my_rating = None
+    in_wl = False
+    if user is not None:
+        my_rating = (
+            await session.execute(select(Rating.score).where(Rating.user_id == user.id, Rating.title_id == title.id))
+        ).scalar_one_or_none()
+        in_wl = (
+            await session.execute(
+                select(WatchlistItem.title_id).where(
+                    WatchlistItem.user_id == user.id, WatchlistItem.title_id == title.id
+                )
+            )
+        ).scalar_one_or_none() is not None
+
+    comments = (
+        await session.execute(
+            select(Comment).where(Comment.title_id == title.id).order_by(Comment.created_at.desc()).limit(40)
+        )
+    ).scalars()
+
+    similar_rows = await session.execute(
+        select(Title)
+        .where(Title.id != title.id, Title.genres.overlap(title.genres or []))
+        .order_by(Title.popularity.desc().nullslast())
+        .limit(12)
+    )
+    similar = list(similar_rows.scalars())
+    similar_stats = await _stats_map(session, [t.id for t in similar])
+
+    return TitleDetail(
+        id=title.id,
+        slug=title.slug,
+        title=title.title,
+        title_romaji=title.title_romaji,
+        title_native=title.title_native,
+        synopsis=title.synopsis or "",
+        poster=media_url(title.poster),
+        banner=media_url(title.banner),
+        accent=title.accent,
+        genres=list(title.genres or []),
+        studios=list(title.studios or []),
+        score=float(title.score) if title.score is not None else None,
+        episodes=title.episodes,
+        duration=title.duration,
+        status=title.status,
+        format=title.format,
+        season=title.season,
+        year=title.year,
+        trailer=title.trailer,
+        rating_avg=float(stats.rating_avg) if stats else 0.0,
+        rating_count=stats.rating_count if stats else 0,
+        comment_count=stats.comment_count if stats else 0,
+        my_rating=my_rating,
+        in_watchlist=in_wl,
+        characters=[CharacterOut.model_validate(c) for c in title.characters],
+        watch=watch_block(title, region),
+        comments=[
+            CommentOut(id=c.id, body=c.body, created_at=c.created_at, user=UserOut.model_validate(c.user))
+            for c in comments
+        ],
+        similar=[card(t, similar_stats.get(t.id)) for t in similar],
+    )

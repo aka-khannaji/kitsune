@@ -1,0 +1,26 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: kitsune
+      POSTGRES_PASSWORD: kitsune
+      POSTGRES_DB: kitsune
+    ports:
+      - "5432:5432"
+    volumes:
+      - kitsune-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kitsune"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  kitsune-db:
+
+# Then, on the host:
+#   export DATABASE_URL=postgresql+asyncpg://kitsune:kitsune@127.0.0.1:5432/kitsune
+#   cd backend && python -m app.seed && uvicorn app.main:app --reload
+#   cd frontend && npm install && npm run dev
+#
+# The API and the Vite dev server are run on the host on purpose: it keeps the
+# hot reload working and the project has no Dockerfiles to maintain.

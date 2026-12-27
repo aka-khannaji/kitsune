@@ -1,0 +1,74 @@
+// src/components/TitleCard.jsx
+//
+// React concepts:
+//   props        -> one `item` object from the API, plus a variant flag
+//   useState     -> hover state, used to show the quick actions overlay
+//   event handlers -> onClick handlers that call props callbacks
+//
+// The card itself does not fetch anything: it renders what the row gave it.
+import { useState } from "react";
+import { Link } from "react-router-dom";
+
+export function TitleCard({ item, variant = "poster", rank, onToggleWatchlist, signedIn }) {
+  const [hovered, setHovered] = useState(false);
+
+  return (
+    <article
+      className={`card card--${variant}`}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      style={{ "--accent": item.accent || "#ff3d5a" }}
+    >
+      {variant === "ranked" && <span className="card__rank">{rank}</span>}
+      <Link to={`/title/${item.slug}`} className="card__link" aria-label={item.title}>
+        <div className="card__poster">
+          {item.poster ? (
+            <img src={item.poster} alt="" loading="lazy" />
+          ) : (
+            <div className="card__poster-fallback">{item.title}</div>
+          )}
+          <span className={`card__score card__score--${item.score >= 8 ? "great" : "ok"}`}>
+            {item.score ? item.score.toFixed(1) : "NR"}
+          </span>
+          {item.progress_percent !== undefined && item.progress_percent !== null && (
+            <div className="card__progress">
+              <span style={{ width: `${item.progress_percent}%` }} />
+            </div>
+          )}
+        </div>
+      </Link>
+
+      <div className={hovered ? "card__info card__info--shown" : "card__info"}>
+        <p className="card__info-title">{item.title}</p>
+        <p className="card__info-meta">
+          {item.year || "—"} · {item.episodes ? `${item.episodes} ep` : item.format || "Series"}
+        </p>
+        <div className="card__info-actions">
+          <Link to={`/title/${item.slug}`} className="icon-btn icon-btn--play" aria-label="Open">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 5l12 7-12 7z" fill="currentColor" />
+            </svg>
+          </Link>
+          <button
+            type="button"
+            className={item.in_watchlist ? "icon-btn icon-btn--on" : "icon-btn"}
+            aria-label={item.in_watchlist ? "Remove from my list" : "Add to my list"}
+            onClick={(event) => {
+              event.preventDefault();
+              onToggleWatchlist && onToggleWatchlist(item);
+            }}
+          >
+            {item.in_watchlist ? "✓" : "+"}
+          </button>
+        </div>
+        <p className="card__info-rating">
+          {item.rating_count > 0
+            ? `${item.rating_avg.toFixed(1)} ★ · ${item.rating_count} ratings`
+            : signedIn
+            ? "No member ratings yet"
+            : "Sign in to rate"}
+        </p>
+      </div>
+    </article>
+  );
+}

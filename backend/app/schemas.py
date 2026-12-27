@@ -1,0 +1,185 @@
+"""Pydantic request/response models."""
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+
+from pydantic import BaseModel, EmailStr, Field, field_validator
+
+
+class RegisterIn(BaseModel):
+    email: EmailStr
+    username: str = Field(min_length=3, max_length=40)
+    display_name: str = Field(min_length=1, max_length=80)
+    password: str = Field(min_length=8, max_length=128)
+
+    @field_validator("username")
+    @classmethod
+    def slugish(cls, v: str) -> str:
+        if not all(c.isalnum() or c in "._-" for c in v):
+            raise ValueError("letters, numbers, dot, dash, underscore only")
+        return v.lower()
+
+
+class LoginIn(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class UserOut(BaseModel):
+    id: uuid.UUID
+    username: str
+    display_name: str
+    accent: str
+
+    model_config = {"from_attributes": True}
+
+
+class AuthOut(BaseModel):
+    token: str
+    user: UserOut
+
+
+class OfferOut(BaseModel):
+    provider: str
+    provider_key: str
+    icon: str | None
+    monetization: str
+    url: str | None
+    price: float | None
+    currency: str | None
+
+
+class ProviderGroup(BaseModel):
+    key: str
+    label: str
+    note: str
+    offers: list[OfferOut]
+
+
+class WatchBlock(BaseModel):
+    region: str
+    groups: list[ProviderGroup]
+    attribution: str
+    updated: str
+
+
+class CharacterOut(BaseModel):
+    name: str
+    image: str | None
+    role: str | None
+    voice_actor: str | None
+
+    model_config = {"from_attributes": True}
+
+
+class TitleCard(BaseModel):
+    id: int
+    slug: str
+    title: str
+    poster: str | None
+    banner: str | None
+    accent: str | None
+    year: int | None
+    episodes: int | None
+    format: str | None
+    score: float | None
+    genres: list[str]
+    synopsis: str = ""
+    rating_avg: float
+    rating_count: int
+    comment_count: int
+    in_watchlist: bool = False
+    progress_percent: float | None = None
+
+
+class RowOut(BaseModel):
+    key: str
+    title: str
+    subtitle: str | None = None
+    kind: str = "poster"  # poster | continue | ranked
+    items: list[TitleCard]
+
+
+class HomeOut(BaseModel):
+    hero: list[TitleCard]
+    rows: list[RowOut]
+    live: dict
+
+
+class CommentOut(BaseModel):
+    id: int
+    body: str
+    created_at: datetime
+    user: UserOut
+
+
+class TitleDetail(BaseModel):
+    id: int
+    slug: str
+    title: str
+    title_romaji: str | None
+    title_native: str | None
+    synopsis: str
+    poster: str | None
+    banner: str | None
+    accent: str | None
+    genres: list[str]
+    studios: list[str]
+    score: float | None
+    episodes: int | None
+    duration: int | None
+    status: str | None
+    format: str | None
+    season: str | None
+    year: int | None
+    trailer: dict | None
+    rating_avg: float
+    rating_count: int
+    comment_count: int
+    my_rating: int | None = None
+    in_watchlist: bool = False
+    characters: list[CharacterOut]
+    watch: WatchBlock
+    comments: list[CommentOut]
+    similar: list[TitleCard]
+
+
+class RatingIn(BaseModel):
+    score: int = Field(ge=1, le=10)
+
+
+class RatingOut(BaseModel):
+    rating_avg: float
+    rating_count: int
+    my_rating: int
+
+
+class CommentIn(BaseModel):
+    body: str = Field(min_length=1, max_length=600)
+
+
+class WatchlistIn(BaseModel):
+    title_id: int
+    action: str = Field(pattern="^(add|remove|toggle)$")
+
+
+class WatchlistOut(BaseModel):
+    title_id: int
+    in_watchlist: bool
+    replayed: bool = False
+
+
+class ProgressIn(BaseModel):
+    episode: int = Field(ge=1, le=5000)
+    position_seconds: int = Field(ge=0)
+    duration_seconds: int = Field(gt=0, le=36000)
+    expected_updated_at: datetime | None = None
+
+
+class ProgressOut(BaseModel):
+    episode: int
+    position_seconds: int
+    duration_seconds: int
+    updated_at: datetime
+    percent: float

@@ -1,0 +1,108 @@
+// src/components/AuthPanel.jsx
+//
+// React concepts:
+//   useState  -> mode (login or signup), every field, the error, the busy flag
+//   controlled inputs -> every input's value comes from state
+//   async submit -> awaits the API, then calls the parent's onSuccess
+import { useState } from "react";
+import { login, register } from "../api/auth";
+
+export function AuthPanel({ onClose, onSuccess }) {
+  const [mode, setMode] = useState("login");
+  const [email, setEmail] = useState("aarav@kitsune.dev");
+  const [password, setPassword] = useState("kitsune123");
+  const [username, setUsername] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const result =
+        mode === "login"
+          ? await login(email, password)
+          : await register({ email, username, displayName, password });
+      onSuccess(result.token, result.user);
+      onClose();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="modal" role="dialog" aria-modal="true">
+      <div className="modal__card">
+        <button type="button" className="modal__close" onClick={onClose} aria-label="Close">
+          ×
+        </button>
+        <h2>{mode === "login" ? "Sign in" : "Create account"}</h2>
+        <p className="muted">
+          {mode === "login"
+            ? "Demo accounts are seeded: aarav@kitsune.dev / kitsune123"
+            : "Pick any email you own. Nothing is emailed in this demo."}
+        </p>
+
+        <form onSubmit={handleSubmit} className="modal__form">
+          <label>
+            Email
+            <input value={email} onChange={(event) => setEmail(event.target.value)} type="email" required />
+          </label>
+
+          {mode === "signup" && (
+            <>
+              <label>
+                Display name
+                <input
+                  value={displayName}
+                  onChange={(event) => setDisplayName(event.target.value)}
+                  required
+                  minLength={1}
+                />
+              </label>
+              <label>
+                Username
+                <input
+                  value={username}
+                  onChange={(event) => setUsername(event.target.value)}
+                  required
+                  minLength={3}
+                  pattern="[A-Za-z0-9._\-]+"
+                />
+              </label>
+            </>
+          )}
+
+          <label>
+            Password
+            <input
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              type="password"
+              required
+              minLength={8}
+            />
+          </label>
+
+          {error && <p className="error">{error}</p>}
+
+          <button type="submit" className="btn btn--primary" disabled={busy}>
+            {busy ? "Working..." : mode === "login" ? "Sign in" : "Create account"}
+          </button>
+        </form>
+
+        <button
+          type="button"
+          className="link-btn"
+          onClick={() => setMode(mode === "login" ? "signup" : "login")}
+        >
+          {mode === "login" ? "Need an account? Sign up" : "Already have an account? Sign in"}
+        </button>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,24 @@
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# node
+node_modules/
+dist/
+.vite/
+
+# local env
+.env
+*.local
+
+# database / scratch
+*.sqlite3
+/tmp/
+
+# editor
+.DS_Store
+.idea/
+.vscode/
