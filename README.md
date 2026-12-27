@@ -71,7 +71,8 @@ It is retrieval-augmented, and that shape is the point:
 | Per-browser limit | `TokenBucket` in `app/ratelimit.py` | 4 questions a minute per browser session |
 | Question size | `AskIn` schema | 3 to 200 characters |
 | Prompt size | `build_messages()` | 24 candidates, 150 characters of synopsis each |
-| Reply size | `call_model()` | 700 completion tokens, 25 second timeout |
+| Reply size | `call_model()` | 700 completion tokens |
+| Failover speed | `Provider.timeout_seconds` | OpenRouter 12s, Groq 20s - a slow free model hands over to Groq instead of making the page wait |
 | Cache | `assistant_queries` | identical question = no model call, 7 days |
 
 **When the model is not available** - no key configured, quota spent on every provider, a refused request (OpenRouter answers `429` when the free route is saturated), or a reply that matches nothing - the endpoint still answers: `mode: "fallback"` returns the retrieved titles with no reasons and a plain sentence saying the assistant is resting. The page shows the same cards, so nothing looks broken, and browsing works exactly as before.

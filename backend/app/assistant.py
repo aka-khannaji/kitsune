@@ -152,6 +152,10 @@ class Provider:
     model: str
     api_key: str
     daily_limit: int
+    # How long to wait before giving up on this provider. The free OpenRouter
+    # router can sit on a slow model, and a person would rather have Groq's
+    # answer in a second than OpenRouter's in twenty-five.
+    timeout_seconds: float
     extra_headers: dict[str, str]
 
 
@@ -174,6 +178,7 @@ def provider_chain() -> list[Provider]:
                 api_key=openrouter_key,
                 # 40 of the free 50 a day, leaving room for a manual test.
                 daily_limit=min(settings.assistant_daily_limit, 40),
+                timeout_seconds=12.0,
                 extra_headers={
                     # OpenRouter asks for these to identify the app; they are not
                     # secrets and they make the usage page readable.
@@ -193,6 +198,7 @@ def provider_chain() -> list[Provider]:
                 api_key=groq_key,
                 # Groq's free tier is 100 requests a day at 10 a minute.
                 daily_limit=min(settings.assistant_daily_limit * 2, 80),
+                timeout_seconds=20.0,
                 extra_headers={},
             )
         )
@@ -454,7 +460,7 @@ async def call_model(provider: Provider, messages: list[dict]) -> tuple[dict, di
         "Content-Type": "application/json",
         **provider.extra_headers,
     }
-    async with httpx.AsyncClient(timeout=25.0) as client:
+    async with httpx.AsyncClient(timeout=provider.timeout_seconds) as client:
         response = await client.post(
             f"{provider.base_url}/chat/completions", json=payload, headers=headers
         )
