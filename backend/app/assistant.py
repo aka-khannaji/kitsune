@@ -559,7 +559,7 @@ async def _commit_answer(session: AsyncSession) -> None:
     on rather than return a 500 to a viewer who is reading the reply.
     """
     try:
-        await _commit_answer(session)
+        await session.commit()
     except IntegrityError:
         await session.rollback()
         print("[ask] answer row already stored; kept the earlier one", flush=True)
