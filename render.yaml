@@ -33,3 +33,7 @@ services:
         sync: false
       - key: GROQ_API_KEY
         sync: false
+      # Bearer token for GET /leads (reading the landing page's enquiries).
+      # Set in the dashboard; with no value the read endpoint stays closed.
+      - key: LEADS_TOKEN
+        sync: false
