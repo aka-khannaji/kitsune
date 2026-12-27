@@ -8,6 +8,14 @@
     <meta name="description" content="A portfolio demo of a Netflix-style anime catalogue with live community features." />
     <meta name="theme-color" content="#0a0a0f" />
     <!--
+      The hero is the LCP element, and its URL normally only arrives with the
+      API response, which is too late to start the download early. The catalogue
+      serves the same first hero every time, so the browser is told about it here
+      and fetches it in parallel with the bundle. If the first hero ever changes,
+      this line costs one unused 27 KB request and nothing else.
+    -->
+    <link rel="preload" as="image" href="/media/16498-banner-sm.webp" fetchpriority="high" />
+    <!--
       Critical CSS, inline. The page is dark, so without this the browser paints
       white or black-and-empty while the 65 KB bundle downloads on a slow phone.
       Everything here is the first screen only; the rest lives in the app bundle.
