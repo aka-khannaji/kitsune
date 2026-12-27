@@ -438,6 +438,15 @@ button {
   background-size: cover;
   background-position: center 22%;
   transform: scale(1.02);
+  /* If the artwork is missing or fails to load - a catalogue change, a broken
+     URL - the hero still shows a lit surface instead of a blank hole. The
+     accent comes from the title's own colour, so it never looks accidental. */
+  background-color: #14141c;
+  background-image: radial-gradient(
+    circle at 30% 60%,
+    color-mix(in srgb, var(--accent, #ff3d5a) 32%, #14141c) 0%,
+    #14141c 62%
+  );
 }
 
 .hero__scrim {
