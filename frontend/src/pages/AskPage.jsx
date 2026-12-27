@@ -88,6 +88,12 @@ export function AskPage() {
             </p>
           )}
 
+          {answer.mode === "model" && answer.provider && (
+            <p className="ask-answer__understood">
+              Answered by {answer.provider} · {answer.model}
+            </p>
+          )}
+
           {answer.widened && answer.applied && (
             <p className="ask-answer__understood">
               Nothing matched all of that, so it searched wider: {answer.applied}
