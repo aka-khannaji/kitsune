@@ -2077,3 +2077,12 @@ body {
     flex-wrap: wrap;
   }
 }
+
+@media (max-width: 720px) {
+  /* the hero is a flex column aligned to the end, which pushed the dots off
+     the right edge once they stopped being absolutely positioned */
+  .hero__dots {
+    align-self: center;
+    padding-right: 0;
+  }
+}
