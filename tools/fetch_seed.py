@@ -141,13 +141,18 @@ def download(url, dest):
         return None
 
 
+SOURCE_LINE = re.compile(r"^\s*\(?\s*sources?\s*:\s*[^)\n]*\)?\s*$", re.IGNORECASE | re.MULTILINE)
+
+
 def clean_description(d):
     if not d:
         return ""
     t = re.sub(r"<br\s*/?>", "\n", d)
     t = re.sub(r"<[^>]+>", "", t)
     t = html.unescape(t)
-    return re.sub(r"\n{2,}", "\n\n", t).strip()
+    t = SOURCE_LINE.sub("", t)          # drop "(Source: Crunchyroll)" style lines
+    t = re.sub(r"\n{3,}", "\n\n", t)
+    return t.strip()
 
 
 def main():

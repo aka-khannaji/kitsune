@@ -10,6 +10,8 @@ A Netflix-style anime catalogue built as a portfolio project: React on the front
 | ![Title page](docs/screenshots/04-title-hero.png) | ![Where to watch](docs/screenshots/05-where-to-watch.png) |
 | ![Live comment](docs/screenshots/08-live-update-other-tab.png) | ![Search](docs/screenshots/09-search.png) |
 
+![Trailer overlay](docs/screenshots/11-trailer.png)
+
 The live screenshot is two separate browser profiles: the comment was typed by `meera` in one browser and appeared in `aarav`'s tab with no reload, with the watcher count going 1 → 2 and a lobby toast in the corner.
 
 ## What is actually in here
@@ -19,6 +21,8 @@ The live screenshot is two separate browser profiles: the comment was typed by `
 **Where to watch.** Every title page groups the legal options for India into *Included with a subscription*, *Free*, *Free with ads*, *Rent* and *Buy*, each with the provider's own logo and a deep link to that provider's page. When a title has no legal listing in the region, the block says so and offers nothing else — there is no mirror, torrent or scraped stream anywhere in this project, by design.
 
 **Community.** Accounts, one rating per person per title, comments per title, a watchlist, and a live activity feed. Everything is stored in Postgres, not in the browser.
+
+**Trailers.** 73 of the 78 titles carry a YouTube trailer id from the catalogue; the detail page opens it in a privacy-enhanced `youtube-nocookie.com` embed. Nothing is proxied or hosted here.
 
 **Concurrency.** Ratings, watchlist writes and progress saves are written so that simultaneous requests cannot corrupt the numbers. Details below, with a load test that proves it.
 
@@ -148,6 +152,7 @@ The frontend is written to be read, not just run: one component per file, no cle
 | `src/components/CommentThread.jsx` | props, `.map` with keys, conditional rendering |
 | `src/components/WatchProviders.jsx` | nested `.map`, grouping data the API already shaped |
 | `src/components/AuthPanel.jsx` | a form with many fields, mode switching, error handling |
+| `src/components/TrailerModal.jsx` | an effect that binds a keyboard listener and locks scroll, cleanup on close |
 | `src/components/LiveActivity.jsx` | a global socket, list state with auto-removal timers |
 | `src/api/*.js` | plain `fetch`, `async`/`await`, throwing typed errors (no React at all) |
 | `src/utils/format.js` | pure functions, easy to unit test |
@@ -169,7 +174,7 @@ The frontend is written to be read, not just run: one component per file, no cle
 
 ## What is deliberately not built
 
-- **No playback.** Kitsune links out to the provider; it never proxies a stream.
+- **No full playback.** Trailers play in a YouTube embed; full episodes are never hosted or proxied - the page links out to the provider.
 - **No payments or subscriptions.** The Play button is "where to watch".
 - **No email verification or password reset.** Accounts are for the demo.
 - **No migrations.** Tables are created on boot; a real deploy would use Alembic.

@@ -19,6 +19,7 @@ import { RatingStars } from "../components/RatingStars";
 import { CommentThread } from "../components/CommentThread";
 import { CastRow } from "../components/CastRow";
 import { TitleRow } from "../components/TitleRow";
+import { TrailerModal } from "../components/TrailerModal";
 
 export function TitlePage({ onNeedAuth }) {
   const { slug } = useParams();
@@ -29,6 +30,8 @@ export function TitlePage({ onNeedAuth }) {
   const [stats, setStats] = useState({ rating_avg: 0, rating_count: 0, watchers: 0 });
   const [myRating, setMyRating] = useState(null);
   const [inWatchlist, setInWatchlist] = useState(false);
+  // A second piece of local state: is the trailer overlay open?
+  const [trailerOpen, setTrailerOpen] = useState(false);
 
   // When the API response lands, seed the local state from it. This effect runs
   // again whenever a different title loads (slug change -> new `title` object).
@@ -126,6 +129,14 @@ export function TitlePage({ onNeedAuth }) {
               ))}
             </div>
             <div className="hero__actions">
+              {title.trailer && title.trailer.site === "youtube" && (
+                <button type="button" className="btn btn--primary" onClick={() => setTrailerOpen(true)}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M8 5l12 7-12 7z" fill="currentColor" />
+                  </svg>
+                  Watch trailer
+                </button>
+              )}
               <button
                 type="button"
                 className={inWatchlist ? "btn btn--glass btn--on" : "btn btn--glass"}
@@ -133,7 +144,7 @@ export function TitlePage({ onNeedAuth }) {
               >
                 {inWatchlist ? "✓ In my list" : "+ My list"}
               </button>
-              <a className="btn btn--primary" href="#watch">
+              <a className={title.trailer ? "btn btn--glass" : "btn btn--primary"} href="#watch">
                 Where to watch
               </a>
             </div>
@@ -178,6 +189,10 @@ export function TitlePage({ onNeedAuth }) {
           </div>
         </aside>
       </div>
+
+      {trailerOpen && (
+        <TrailerModal trailer={title.trailer} title={title.title} onClose={() => setTrailerOpen(false)} />
+      )}
 
       {title.similar.length > 0 && (
         <div className="rows rows--tight">

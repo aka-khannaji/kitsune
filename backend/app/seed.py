@@ -13,6 +13,7 @@ import argparse
 import asyncio
 import json
 import random
+import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -65,6 +66,20 @@ ACTIVITY_TEXT = [
     ("comment", "commented on {title}"),
     ("watchlist", "added {title} to their list"),
 ]
+
+
+# AniList appends lines like "(Source: Crunchyroll)" or "(Source: Manga)" to some
+# descriptions. They are attribution noise inside a synopsis, so drop them on the
+# way in - the app credits AniList and JustWatch in the footer instead.
+SOURCE_LINE = re.compile(r"^\s*\(?\s*sources?\s*:\s*[^)\n]*\)?\s*$", re.IGNORECASE | re.MULTILINE)
+
+
+def clean_synopsis(text: str | None) -> str:
+    if not text:
+        return ""
+    cleaned = SOURCE_LINE.sub("", text)
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
+    return cleaned.strip()
 
 
 def best_offers(raw_offers: list[dict]) -> list[dict]:
@@ -141,7 +156,7 @@ async def seed(keep: bool = False) -> None:
                 title=item["title"],
                 title_romaji=item.get("title_romaji"),
                 title_native=item.get("title_native"),
-                synopsis=item.get("synopsis") or "",
+                synopsis=clean_synopsis(item.get("synopsis")),
                 poster=item.get("poster"),
                 banner=item.get("banner"),
                 accent=item.get("accent"),

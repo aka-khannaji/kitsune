@@ -102,6 +102,15 @@ try {
   await settle(one.page, 1500);
   await one.page.screenshot({ path: `${OUT}/08-live-update-other-tab.png` });
 
+  // trailer overlay
+  await one.page.goto(`${BASE}/title/${slug}`, { waitUntil: "networkidle2" });
+  await settle(one.page, 1500);
+  await one.page.click(".hero__actions button.btn--primary");
+  await settle(one.page, 3500);
+  await one.page.screenshot({ path: `${OUT}/11-trailer.png` });
+  await one.page.keyboard.press("Escape");
+  await settle(one.page, 400);
+
   await one.page.goto(`${BASE}/search?q=vinland`, { waitUntil: "networkidle2" });
   await settle(one.page, 1500);
   await one.page.screenshot({ path: `${OUT}/09-search.png` });
