@@ -259,3 +259,28 @@ class AniListCache(Base):
     key: Mapped[str] = mapped_column(Text, primary_key=True)
     payload: Mapped[list] = mapped_column(JSONB, default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Lead(Base):
+    """One enquiry from the landing page.
+
+    Everything is a plain string because the form is filled by hand and the
+    field types are not ours to trust. `ts` is whatever timestamp the page sent,
+    kept as sent; `created_at` is when the row actually landed, which is the one
+    that cannot be forged.
+    """
+
+    __tablename__ = "leads"
+
+    __table_args__ = (Index("ix_leads_created", "created_at"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    business: Mapped[str | None] = mapped_column(String(160))
+    phone: Mapped[str | None] = mapped_column(String(40))
+    niche: Mapped[str | None] = mapped_column(String(80))
+    demo: Mapped[str | None] = mapped_column(String(300))
+    page: Mapped[str | None] = mapped_column(String(300))
+    ts: Mapped[str | None] = mapped_column(String(40))
+    ip: Mapped[str | None] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

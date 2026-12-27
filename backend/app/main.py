@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from .config import settings
 from .db import Base, engine, pool_snapshot
 from .realtime import manager
-from .routers import assistant, auth, catalog, community, ws
+from .routers import assistant, auth, catalog, community, leads, ws
 
 
 @asynccontextmanager
@@ -80,6 +80,7 @@ app.include_router(catalog.router)
 app.include_router(assistant.router)
 app.include_router(community.router)
 app.include_router(ws.router)
+app.include_router(leads.router)
 
 if os.path.isdir(settings.media_dir):
     app.mount("/media", StaticFiles(directory=settings.media_dir), name="media")

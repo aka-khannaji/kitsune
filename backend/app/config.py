@@ -47,5 +47,12 @@ class Settings:
     assistant_per_minute: int = int(os.getenv("ASSISTANT_PER_MINUTE", "4"))
     assistant_cache_days: int = int(os.getenv("ASSISTANT_CACHE_DAYS", "7"))
 
+    # --- Leads from the landing page ----------------------------------------
+    # A public form writes here, so the write path is rate limited per IP and
+    # never fails loudly at the visitor. Reading needs a bearer token that lives
+    # only in the service environment; with no token set, reads are closed.
+    leads_token: str = os.getenv("LEADS_TOKEN", "")
+    leads_per_minute: int = int(os.getenv("LEADS_PER_MINUTE", "6"))
+
 
 settings = Settings()
