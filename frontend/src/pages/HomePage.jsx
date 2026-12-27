@@ -8,6 +8,7 @@
 import { Link } from "react-router-dom";
 import { HeroBanner } from "../components/HeroBanner";
 import { TitleRow } from "../components/TitleRow";
+import { SkeletonHome } from "../components/SkeletonHome";
 import { useHome } from "../hooks/useHome";
 import { useAuth } from "../hooks/useAuth";
 import { setWatchlist } from "../api/community";
@@ -27,8 +28,9 @@ export function HomePage({ onNeedAuth }) {
     reload(); // re-fetch so the ✓ state and the "My list" row both update
   }
 
+  // First paint: keep the page's shape with a skeleton instead of a blank flash.
   if (loading && !data) {
-    return <div className="page-loading">Loading the catalogue…</div>;
+    return <SkeletonHome />;
   }
 
   if (error) {
