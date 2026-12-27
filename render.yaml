@@ -24,3 +24,12 @@ services:
         value: "120"
       - key: CORS_ORIGINS
         value: "https://kitsune.onrender.com"
+      # Ask Kitsune. Both keys are free-tier accounts, set in the dashboard so
+      # they never appear in the repo. OpenRouter is tried first when its key
+      # exists; Groq answers if it does not.
+      - key: ASSISTANT_PROVIDER
+        value: "openrouter"
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false

@@ -9,6 +9,7 @@ import { Link } from "react-router-dom";
 import { HeroBanner } from "../components/HeroBanner";
 import { TitleRow } from "../components/TitleRow";
 import { SkeletonHome } from "../components/SkeletonHome";
+import { AskBand } from "../components/AskBand";
 import { useHome } from "../hooks/useHome";
 import { useAuth } from "../hooks/useAuth";
 import { setWatchlist } from "../api/community";
@@ -47,6 +48,8 @@ export function HomePage({ onNeedAuth }) {
   return (
     <main className="home">
       <HeroBanner items={data.hero} />
+
+      <AskBand />
 
       <div className="genre-strip">
         {GENRES.map((genre) => (

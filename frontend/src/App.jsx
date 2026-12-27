@@ -17,6 +17,7 @@ import { HomePage } from "./pages/HomePage";
 import { TitlePage } from "./pages/TitlePage";
 import { SearchPage } from "./pages/SearchPage";
 import { MyListPage } from "./pages/MyListPage";
+import { AskPage } from "./pages/AskPage";
 import { useAuth } from "./hooks/useAuth";
 
 function App() {
@@ -34,6 +35,7 @@ function App() {
         <Route path="/title/:slug" element={<TitlePage onNeedAuth={onNeedAuth} />} />
         <Route path="/search" element={<SearchPage onNeedAuth={onNeedAuth} />} />
         <Route path="/my-list" element={<MyListPage onNeedAuth={onNeedAuth} />} />
+        <Route path="/ask" element={<AskPage />} />
         <Route path="*" element={<HomePage onNeedAuth={onNeedAuth} />} />
       </Routes>
 

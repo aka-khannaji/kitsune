@@ -184,3 +184,47 @@ class ProgressOut(BaseModel):
     duration_seconds: int
     updated_at: datetime
     percent: float
+
+
+class AskIn(BaseModel):
+    """One question from the assistant box.
+
+    `session_id` is a random string the browser makes once and keeps in
+    localStorage. It is not a login and holds no personal data; it only lets the
+    rate limiter count per browser instead of per server.
+    """
+
+    query: str = Field(min_length=3, max_length=200)
+    session_id: str = Field(min_length=8, max_length=64)
+
+
+class AskPickOut(BaseModel):
+    id: int
+    slug: str
+    title: str
+    poster: str | None
+    year: int | None
+    episodes: int | None
+    format: str | None
+    score: float | None
+    genres: list[str]
+    free: bool
+    reason: str = ""
+
+
+class AskOut(BaseModel):
+    # model = answered by the AI, cache = reused from an earlier identical
+    # question, fallback = no AI available (quota, outage) so plain results
+    mode: str
+    # which provider and model answered; null in fallback mode
+    provider: str | None = None
+    model: str | None = None
+    intro: str
+    # what we understood from the question, and - when the catalogue had nothing
+    # that matched every part - what we widened it to
+    understood: str
+    widened: bool = False
+    applied: str = ""
+    picks: list[AskPickOut]
+    note: str | None = None
+    remaining: int = 0

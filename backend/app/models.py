@@ -215,3 +215,32 @@ class ActivityEvent(Base):
     kind: Mapped[str] = mapped_column(String(32))
     payload: Mapped[dict] = mapped_column(JSONB, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AssistantQuery(Base):
+    """One row per "Ask Kitsune" question.
+
+    The same table does three jobs, which is why it has both an answer column and
+    a usage column:
+      * cache   - `answer` holds the finished reply, keyed by `query_hash`
+      * budget  - counting rows with source='model' since midnight gives the
+                  number of paid-for (well, quota-spending) calls today
+      * audit   - what people asked, and what the model cost in tokens
+    """
+
+    __tablename__ = "assistant_queries"
+    __table_args__ = (Index("ix_assistant_created", "created_at"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    query_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    query_text: Mapped[str] = mapped_column(String(240))
+    answer: Mapped[dict] = mapped_column(JSONB, default=dict)
+    # model = the language model answered, cache = reused, fallback = no model
+    source: Mapped[str] = mapped_column(String(12), default="model")
+    # which provider answered: OpenRouter, Groq, or none for a fallback row
+    provider: Mapped[str | None] = mapped_column(String(24))
+    model: Mapped[str | None] = mapped_column(String(80))
+    prompt_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    completion_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    latency_ms: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

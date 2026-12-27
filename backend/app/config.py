@@ -18,5 +18,30 @@ class Settings:
     ws_queue_size: int = int(os.getenv("WS_QUEUE_SIZE", "64"))
     rate_limit_per_minute: int = int(os.getenv("RATE_LIMIT_PER_MINUTE", "60"))
 
+    # --- Ask Kitsune (the AI assistant) -------------------------------------
+    # Free tiers only, no card. The key lives in an environment variable, never
+    # in the repo and never in the browser bundle.
+    #
+    # Two OpenAI-compatible providers are supported and only one is used at a
+    # time, chosen by ASSISTANT_PROVIDER. OpenRouter is the default; Groq is
+    # there because it needs no credit card either and is a one-variable swap.
+    assistant_provider: str = os.getenv("ASSISTANT_PROVIDER", "openrouter").lower()
+    openrouter_api_key: str = os.getenv("OPENROUTER_API_KEY", "")
+    openrouter_base_url: str = os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
+    groq_api_key: str = os.getenv("GROQ_API_KEY", "")
+    groq_base_url: str = os.getenv("GROQ_BASE_URL", "https://api.groq.com/openai/v1")
+    groq_model: str = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+    # `openrouter/free` is OpenRouter's own router: it picks an available free
+    # model for the request. Every entry it can choose is free, so no request
+    # can ever be billed. For Groq this would be a concrete model id instead.
+    assistant_model: str = os.getenv("ASSISTANT_MODEL", "openrouter/free")
+    # OpenRouter's free allowance is 50 requests a day while the account holds no
+    # credit (more once it does). We stop at 40 so a busy day cannot turn into
+    # provider errors, and Groq's own free 100/day still fits under this number.
+    assistant_daily_limit: int = int(os.getenv("ASSISTANT_DAILY_LIMIT", "40"))
+    # One browser may ask this often; cached answers do not count against it.
+    assistant_per_minute: int = int(os.getenv("ASSISTANT_PER_MINUTE", "4"))
+    assistant_cache_days: int = int(os.getenv("ASSISTANT_CACHE_DAYS", "7"))
+
 
 settings = Settings()

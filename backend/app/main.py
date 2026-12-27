@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from .config import settings
 from .db import Base, engine, pool_snapshot
 from .realtime import manager
-from .routers import auth, catalog, community, ws
+from .routers import assistant, auth, catalog, community, ws
 
 
 @asynccontextmanager
@@ -56,6 +56,7 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(catalog.router)
+app.include_router(assistant.router)
 app.include_router(community.router)
 app.include_router(ws.router)
 

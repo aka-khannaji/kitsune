@@ -10,7 +10,6 @@ that transaction and commits once at the end. Nothing opens a nested one.
 from __future__ import annotations
 
 import asyncio
-import time
 import uuid
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Response, status
@@ -30,6 +29,7 @@ from ..models import (
     WatchlistItem,
     WatchProgress,
 )
+from ..ratelimit import TokenBucket
 from ..realtime import manager
 from ..schemas import (
     CommentIn,
@@ -45,28 +45,6 @@ from ..schemas import (
 from ..security import current_user
 
 router = APIRouter(prefix="/api/community", tags=["community"])
-
-
-class TokenBucket:
-    """Tiny in-process limiter: comments are the one endpoint a person can hammer
-    by accident. One bucket per user, refilled at a fixed rate."""
-
-    def __init__(self, per_minute: int) -> None:
-        self.capacity = per_minute
-        self.rate = per_minute / 60.0
-        self._state: dict[str, tuple[float, float]] = {}
-        self._lock = asyncio.Lock()
-
-    async def take(self, key: str, cost: float = 1.0) -> bool:
-        async with self._lock:
-            now = time.monotonic()
-            tokens, last = self._state.get(key, (self.capacity, now))
-            tokens = min(self.capacity, tokens + (now - last) * self.rate)
-            if tokens < cost:
-                self._state[key] = (tokens, now)
-                return False
-            self._state[key] = (tokens - cost, now)
-            return True
 
 
 comment_limiter = TokenBucket(max(20, settings.rate_limit_per_minute // 3))

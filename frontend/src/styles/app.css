@@ -2134,3 +2134,294 @@ body {
   .sk-chips { padding: 12px 16px 4px; }
   .sk-card { width: 132px; }
 }
+
+/* 10. Ask Kitsune -------------------------------------------------------
+   The AI assistant. Two entry points share the look: a band on the home page
+   and the /ask page itself. Nothing here uses `white-space: nowrap` inside a
+   grid cell - that is what widened the page on mobile once already. */
+.ask-band {
+  margin: 26px auto 6px;
+  max-width: 1360px;
+  padding: 22px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(255, 138, 61, 0.16), transparent 60%),
+    var(--surface);
+  display: grid;
+  gap: 16px;
+}
+
+.ask-band__eyebrow {
+  color: var(--accent-2);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.ask-band h2 {
+  margin: 6px 0 6px;
+  font-size: 1.3rem;
+}
+
+.ask-band__sub {
+  color: var(--muted);
+  font-size: 0.9rem;
+  max-width: 46ch;
+}
+
+.ask-band__form {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.ask-band__form input,
+.ask-page__form input {
+  flex: 1;
+  min-width: 0; /* lets a long placeholder shrink instead of pushing the row wide */
+  padding: 13px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font: inherit;
+}
+
+.ask-band__form input:focus,
+.ask-page__form input:focus {
+  outline: 2px solid rgba(255, 138, 61, 0.55);
+  outline-offset: 1px;
+}
+
+.ask-page {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 92px 18px 60px;
+}
+
+.ask-page__head {
+  margin-bottom: 18px;
+}
+
+.ask-page__eyebrow {
+  color: var(--accent-2);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.ask-page h1 {
+  font-size: 1.7rem;
+  margin: 8px 0 10px;
+}
+
+.ask-page__sub {
+  color: var(--muted);
+  font-size: 0.92rem;
+  max-width: 60ch;
+}
+
+.ask-page__form {
+  display: flex;
+  gap: 10px;
+  margin: 18px 0 14px;
+}
+
+.ask-page__error {
+  margin-top: 12px;
+}
+
+.ask-page__hint {
+  margin-top: 22px;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.ask-page__status {
+  margin-top: 28px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.ask-examples {
+  margin: 4px 0 8px;
+}
+
+.ask-examples__label {
+  color: var(--muted);
+  font-size: 0.76rem;
+  margin-bottom: 8px;
+}
+
+.ask-examples__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ask-examples__row .chip {
+  text-align: left;
+  line-height: 1.35;
+}
+
+.ask-answer {
+  margin-top: 22px;
+}
+
+.ask-answer__intro {
+  font-size: 1.02rem;
+  margin-bottom: 6px;
+}
+
+.ask-answer__understood {
+  color: var(--muted);
+  font-size: 0.78rem;
+  margin-bottom: 16px;
+}
+
+.ask-answer__note {
+  margin: 10px 0 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 201, 77, 0.35);
+  background: rgba(255, 201, 77, 0.08);
+  color: #ffe6ab;
+  font-size: 0.86rem;
+}
+
+.ask-answer__list {
+  display: grid;
+  gap: 12px;
+}
+
+.ask-pick {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 14px;
+  padding: 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.ask-pick__poster {
+  display: block;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface-2);
+  aspect-ratio: 2 / 3;
+}
+
+.ask-pick__poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ask-pick__fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 6px;
+  font-size: 0.7rem;
+  text-align: center;
+  color: var(--muted);
+}
+
+.ask-pick__title {
+  font-size: 1rem;
+  margin-bottom: 4px;
+}
+
+.ask-pick__meta {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.ask-pick__reason {
+  margin-top: 8px;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.ask-pick__genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.ask-pick__genre {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.ask-skeleton {
+  margin-top: 22px;
+  display: grid;
+  gap: 12px;
+}
+
+.ask-skeleton__line,
+.ask-skeleton__card {
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.05));
+  background-size: 200% 100%;
+  animation: ask-shimmer 1.4s ease-in-out infinite;
+}
+
+.ask-skeleton__line {
+  height: 16px;
+  width: 55%;
+}
+
+.ask-skeleton__card {
+  height: 118px;
+}
+
+@keyframes ask-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (min-width: 720px) {
+  .ask-band {
+    grid-template-columns: 1.1fr 1fr;
+    align-items: center;
+    padding: 26px 28px;
+  }
+  .ask-band h2 {
+    font-size: 1.5rem;
+  }
+  .ask-page {
+    padding-top: 104px;
+  }
+  .ask-page h1 {
+    font-size: 2.1rem;
+  }
+  .ask-pick {
+    grid-template-columns: 104px 1fr;
+    gap: 16px;
+    padding: 14px;
+  }
+}
+
+@media (min-width: 1040px) {
+  /* Two picks side by side: a single column left half the page empty. */
+  .ask-answer__list {
+    grid-template-columns: 1fr 1fr;
+  }
+}

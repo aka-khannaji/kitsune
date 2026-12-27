@@ -1,0 +1,643 @@
+"""Ask Kitsune: our own catalogue first, a language model second.
+
+The important idea is that the model never invents anime. It only ever sees
+titles we already store, it answers with ids, and every title shown to a person
+is read back out of the database afterwards. That is what makes this a
+retrieval-augmented answer instead of a chatbot that can hallucinate a show.
+
+Five steps, in order:
+
+  1. understand  turn the question into filters: genre, episode count, year,
+                 format, "free only", and "like <title>"
+  2. retrieve    one SQL query over `titles` gives at most 24 candidates
+  3. ask         send only those candidates to Groq's free API, ask for JSON
+  4. check       drop any id the model made up; a pick must be a candidate
+  5. cache       an identical question is answered from the table, at no cost
+
+If the provider is unavailable, the daily ceiling is reached, or the reply does
+not parse, step 4 still runs and the caller gets plain catalogue results. The
+page never breaks; it just says the assistant is resting.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import time
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+
+import httpx
+from sqlalchemy import func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from .config import settings
+from .models import AssistantQuery, Title, WatchOffer
+
+FREE_TYPES = ("FREE", "ADS")
+
+# Words people actually type, mapped onto the genres our catalogue stores.
+# Keeping this a plain dict is deliberate: no model call, no fuzzy matching, and
+# a beginner can add a word without reading any other file.
+GENRE_WORDS: dict[str, str] = {
+    "action": "Action",
+    "fight": "Action",
+    "fighting": "Action",
+    "battle": "Action",
+    "adventure": "Adventure",
+    "journey": "Adventure",
+    "comedy": "Comedy",
+    "funny": "Comedy",
+    "hilarious": "Comedy",
+    "humour": "Comedy",
+    "humor": "Comedy",
+    "drama": "Drama",
+    "emotional": "Drama",
+    "sad": "Drama",
+    "cry": "Drama",
+    "fantasy": "Fantasy",
+    "magic": "Fantasy",
+    "isekai": "Fantasy",
+    "mystery": "Mystery",
+    "detective": "Mystery",
+    "romance": "Romance",
+    "romantic": "Romance",
+    "love": "Romance",
+    "sci-fi": "Sci-Fi",
+    "scifi": "Sci-Fi",
+    "science fiction": "Sci-Fi",
+    "space": "Sci-Fi",
+    "cyberpunk": "Sci-Fi",
+    "psychological": "Psychological",
+    "mind-bending": "Psychological",
+    "dark": "Psychological",
+    "dark ": "Thriller",
+    "slice of life": "Slice of Life",
+    "slice-of-life": "Slice of Life",
+    "wholesome": "Slice of Life",
+    "cozy": "Slice of Life",
+    "relaxing": "Slice of Life",
+    "horror": "Horror",
+    "scary": "Horror",
+    "thriller": "Thriller",
+    "tense": "Thriller",
+    "suspense": "Thriller",
+    "sports": "Sports",
+    "sport": "Sports",
+    "mecha": "Mecha",
+    "robot": "Mecha",
+    "music": "Music",
+    "band": "Music",
+    "supernatural": "Supernatural",
+    "ghost": "Supernatural",
+    "demon": "Supernatural",
+    "youkai": "Supernatural",
+}
+
+SHORT_WORDS = ("short", "quick", "one sitting", "binge in a day", "not too long")
+LONG_WORDS = ("long", "hundreds of episodes", "never ends", "long running", "long-running")
+
+NUMBER_WORDS = {
+    "twelve": 12, "thirteen": 13, "twenty": 20, "twenty-four": 24, "twenty five": 25,
+    "twenty-five": 25, "thirty": 30, "fifty": 50, "hundred": 100,
+}
+
+
+@dataclass
+class Filters:
+    """What we understood from the question. Every field is optional."""
+
+    genres: list[str] = field(default_factory=list)
+    max_episodes: int | None = None
+    min_episodes: int | None = None
+    year_from: int | None = None
+    year_to: int | None = None
+    format: str | None = None
+    free_only: bool = False
+    best_first: bool = False
+    like_title: str | None = None
+
+    def describe(self) -> str:
+        """Human-readable summary, shown in the API response and the README."""
+        bits: list[str] = []
+        if self.genres:
+            bits.append("genre " + "/".join(self.genres))
+        if self.max_episodes:
+            bits.append(f"up to {self.max_episodes} episodes")
+        if self.min_episodes:
+            bits.append(f"at least {self.min_episodes} episodes")
+        if self.year_from or self.year_to:
+            bits.append(f"{self.year_from or 'any'}–{self.year_to or 'now'}")
+        if self.format:
+            bits.append(self.format.lower())
+        if self.free_only:
+            bits.append("free to watch")
+        if self.like_title:
+            bits.append(f"similar to {self.like_title}")
+        return ", ".join(bits) or "no hard filters"
+
+
+@dataclass(frozen=True)
+class Provider:
+    """One OpenAI-compatible endpoint we are allowed to spend free quota on.
+
+    `daily_limit` belongs to the provider, not to the app: OpenRouter's free
+    allowance is 50 requests a day while the account holds no credit, Groq's is
+    100. Keeping the number on the provider means switching providers cannot
+    silently overspend one of them.
+    """
+
+    name: str
+    base_url: str
+    model: str
+    api_key: str
+    daily_limit: int
+    extra_headers: dict[str, str]
+
+
+def provider_chain() -> list[Provider]:
+    """The providers to try, in order, for this deployment.
+
+    OpenRouter first when its key is set, then Groq if it is configured too. A
+    missing key just means that provider is skipped - the assistant then answers
+    from the catalogue alone, which is the documented fallback.
+    """
+    chain: list[Provider] = []
+
+    openrouter_key = settings.openrouter_api_key.strip()
+    if settings.assistant_provider == "openrouter" and openrouter_key:
+        chain.append(
+            Provider(
+                name="OpenRouter",
+                base_url=settings.openrouter_base_url,
+                model=settings.assistant_model,
+                api_key=openrouter_key,
+                # 40 of the free 50 a day, leaving room for a manual test.
+                daily_limit=min(settings.assistant_daily_limit, 40),
+                extra_headers={
+                    # OpenRouter asks for these to identify the app; they are not
+                    # secrets and they make the usage page readable.
+                    "HTTP-Referer": "https://kitsune-l6v8.onrender.com",
+                    "X-Title": "Kitsune",
+                },
+            )
+        )
+
+    groq_key = settings.groq_api_key.strip()
+    if groq_key:
+        chain.append(
+            Provider(
+                name="Groq",
+                base_url=settings.groq_base_url,
+                model=settings.groq_model,
+                api_key=groq_key,
+                # Groq's free tier is 100 requests a day at 10 a minute.
+                daily_limit=min(settings.assistant_daily_limit * 2, 80),
+                extra_headers={},
+            )
+        )
+    return chain
+
+def _episode_number(token: str) -> int | None:
+    token = token.strip()
+    if token.isdigit():
+        return int(token)
+    return NUMBER_WORDS.get(token)
+
+
+def parse_question(question: str) -> Filters:
+    """Read the question like a person would: look for genre words, episode
+    limits, a decade, a format, the word "free", and any title we already know.
+
+    This is plain string matching on purpose. It is cheap, it is predictable, and
+    the model gets the final say about which candidates are best anyway.
+    """
+    text = " " + question.lower().strip() + " "
+    filters = Filters()
+
+    for word, genre in GENRE_WORDS.items():
+        if word in text and genre not in filters.genres:
+            filters.genres.append(genre)
+
+    # "under 25 episodes", "less than 12 eps", "max 24", "at most 13 episodes"
+    upper = re.search(
+        r"(under|less than|fewer than|max|maximum|at most|shorter than)\s+([a-z0-9\-]+)\s*(ep|eps|episode|episodes)?",
+        text,
+    )
+    if upper:
+        value = _episode_number(upper.group(2))
+        if value:
+            # "under 25" means 24 or fewer; "max 25" means 25.
+            filters.max_episodes = value if upper.group(1) in {"max", "maximum", "at most"} else value - 1
+
+    lower = re.search(
+        r"(over|more than|longer than|at least|min|minimum)\s+([a-z0-9\-]+)\s*(ep|eps|episode|episodes)?",
+        text,
+    )
+    if lower:
+        value = _episode_number(lower.group(2))
+        if value:
+            filters.min_episodes = value if lower.group(1) in {"at least", "min", "minimum"} else value + 1
+
+    if filters.max_episodes is None and any(word in text for word in SHORT_WORDS):
+        filters.max_episodes = 13
+    if filters.min_episodes is None and any(word in text for word in LONG_WORDS):
+        filters.min_episodes = 50
+
+    this_year = datetime.now(timezone.utc).year
+
+    # "the 2020s" and "the 90s" are both decades. A four-digit decade is read as
+    # written; a two-digit one needs a guess, so 50 and up means 19xx.
+    decade_start = None
+    four_digit_decade = re.search(r"\b((?:19|20)\d0)s\b", text)
+    two_digit_decade = re.search(r"\b(\d0)s\b", text)
+    if four_digit_decade:
+        decade_start = int(four_digit_decade.group(1))
+    elif two_digit_decade:
+        value = int(two_digit_decade.group(1))
+        decade_start = 1900 + value if value >= 50 else 2000 + value
+
+    single_year = re.search(r"\b((?:19|20)\d{2})\b", text)
+
+    if decade_start is not None:
+        filters.year_from, filters.year_to = decade_start, decade_start + 9
+    elif single_year:
+        year = int(single_year.group(1))
+        filters.year_from, filters.year_to = year, year
+    elif any(word in text for word in ("recent", "new ", "newest", "latest", "this season", "airing")):
+        filters.year_from = this_year - 2
+    elif any(word in text for word in ("classic", "older", "old school", "old-school", "retro")):
+        filters.year_to = 2012
+
+    if re.search(r"\b(movie|movies|film|films)\b", text):
+        filters.format = "MOVIE"
+    elif re.search(r"\b(series|show|shows|tv)\b", text):
+        filters.format = "TV"
+
+    if re.search(r"\b(free|no subscription|without paying|without a subscription|ad-supported)\b", text):
+        filters.free_only = True
+
+    if re.search(r"\b(best|top|highest rated|greatest|masterpiece|highly rated|acclaimed)\b", text):
+        filters.best_first = True
+
+    return filters
+
+
+async def find_named_title(session: AsyncSession, question: str) -> Title | None:
+    """"something like One Piece but shorter" -> the One Piece row.
+
+    We look for the longest catalogue title that appears inside the question, so
+    "jujutsu kaisen" wins over a stray "kaisen" somewhere else.
+    """
+    text = question.lower()
+    rows = (await session.execute(select(Title.id, Title.title, Title.slug))).all()
+    matches = [(len(title), title, slug) for _id, title, slug in rows if len(title) > 3 and title.lower() in text]
+    if not matches:
+        return None
+    matches.sort(reverse=True)
+    _, title, slug = matches[0]
+    return (
+        await session.execute(select(Title).where(Title.slug == slug))
+    ).scalar_one_or_none()
+
+
+def _candidate_query(filters: Filters, seed: Title | None, limit: int):
+    """Build the SQL. One `where` per understood constraint, nothing clever."""
+    stmt = select(Title)
+    conditions = []
+
+    genres = list(filters.genres)
+    if seed and seed.genres:
+        genres += [g for g in seed.genres if g not in genres]
+    if genres:
+        conditions.append(Title.genres.overlap(genres))
+    if filters.max_episodes:
+        conditions.append(or_(Title.episodes <= filters.max_episodes, Title.format == "MOVIE"))
+    if filters.min_episodes:
+        conditions.append(Title.episodes >= filters.min_episodes)
+    if filters.year_from:
+        conditions.append(Title.year >= filters.year_from)
+    if filters.year_to:
+        conditions.append(Title.year <= filters.year_to)
+    if filters.format:
+        conditions.append(Title.format == filters.format)
+    if filters.free_only:
+        conditions.append(
+            select(WatchOffer.id)
+            .where(
+                WatchOffer.title_id == Title.id,
+                WatchOffer.region == "IN",
+                WatchOffer.monetization.in_(FREE_TYPES),
+            )
+            .exists()
+        )
+    if seed is not None:
+        conditions.append(Title.id != seed.id)
+
+    if conditions:
+        stmt = stmt.where(*conditions)
+    if filters.best_first:
+        stmt = stmt.order_by(Title.score.desc().nullslast(), Title.popularity.desc().nullslast())
+    else:
+        stmt = stmt.order_by(Title.popularity.desc().nullslast(), Title.score.desc().nullslast())
+    return stmt.limit(limit)
+
+
+async def retrieve(session: AsyncSession, filters: Filters, limit: int = 24) -> tuple[list[Title], Filters]:
+    """Get candidates, widening the question rather than returning nothing.
+
+    A question like "dark thriller movies from the 90s, free, under 12 episodes"
+    may match nothing in a 78-title catalogue. So we try the full question first,
+    then drop one constraint at a time and *keep* whatever each attempt found.
+    The filters that actually produced results come back with the titles, so the
+    page can say honestly what it searched for.
+    """
+    seed = await find_named_title(session, filters.like_title or "") if filters.like_title else None
+
+    without_years = Filters(**{**filters.__dict__})
+    without_years.year_from = without_years.year_to = None
+
+    without_length = Filters(**{**without_years.__dict__})
+    without_length.max_episodes = without_length.min_episodes = None
+
+    without_genre = Filters(**{**without_length.__dict__})
+    without_genre.genres = []
+    without_genre.format = None
+
+    collected: dict[int, Title] = {}
+    applied = filters
+    for attempt in (filters, without_years, without_length, without_genre):
+        rows = list((await session.execute(_candidate_query(attempt, seed, limit))).scalars())
+        if rows:
+            applied = attempt
+        for title in rows:
+            collected.setdefault(title.id, title)
+        # Enough choice for the model (it returns 3 to 5 picks) - stop widening.
+        if len(collected) >= 12:
+            break
+    return list(collected.values())[:limit], applied
+
+
+def build_messages(question: str, candidates: list[Title]) -> list[dict]:
+    """The prompt. Two messages: a fixed instruction, then the real data.
+
+    The candidate block is deliberately compact - id, title, year, episodes,
+    format, genres, score and 150 characters of synopsis. Short input keeps us
+    inside the free tier's 8,000 tokens per minute, and it also stops the model
+    from padding its reasons with details nobody asked for.
+    """
+    lines = []
+    for title in candidates:
+        synopsis = (title.synopsis or "").replace("\n", " ")[:150]
+        lines.append(
+            f"{title.id} | {title.title} | {title.year or '?'} | "
+            f"{title.episodes or '?'} eps | {title.format or '?'} | "
+            f"{', '.join(title.genres or [])} | score {float(title.score or 0):.1f} | {synopsis}"
+        )
+
+    system = (
+        "You are Kitsune, a recommendation assistant inside an anime streaming site. "
+        "You get a viewer's request and a numbered list of titles from our catalogue. "
+        "Choose the 3 to 5 titles that best fit the request. "
+        "Reply with JSON only, no markdown, shaped exactly like: "
+        '{"intro": "one sentence, max 25 words", "picks": [{"id": 1, "reason": "max 30 words"}]} '
+        "Rules: use only ids from the list; never invent a title; each reason must point at "
+        "something in that candidate's data (genre, episode count, year, format or synopsis); "
+        "no spoilers beyond the given synopsis; write plainly, no marketing voice. "
+        "If nothing fits well, pick the closest titles and say so in intro."
+    )
+    user = (
+        f"Request: {question}\n\n"
+        "Candidates (id | title | year | episodes | format | genres | score | synopsis):\n"
+        + "\n".join(lines)
+    )
+    return [{"role": "system", "content": system}, {"role": "user", "content": user}]
+
+
+def read_json_reply(text: str) -> dict:
+    """Turn whatever the model typed into a dict.
+
+    OpenRouter's free router can pick models that do not support JSON mode, so
+    the reply may arrive wrapped in ```json fences or with a sentence before the
+    object. We ask for JSON, then take the outermost {...} we can find. Anything
+    unparseable raises, and the caller treats that as a failed answer.
+    """
+    cleaned = text.strip()
+    if cleaned.startswith("```"):
+        cleaned = cleaned.strip("`")
+        if cleaned.lower().startswith("json"):
+            cleaned = cleaned[4:]
+    start_brace, end_brace = cleaned.find("{"), cleaned.rfind("}")
+    if start_brace == -1 or end_brace == -1:
+        raise ValueError("no JSON object in the reply")
+    return json.loads(cleaned[start_brace : end_brace + 1])
+
+
+async def call_model(provider: Provider, messages: list[dict]) -> tuple[dict, dict]:
+    """One call to an OpenAI-compatible chat endpoint.
+
+    Returns (parsed_json, usage). Raises on any problem - the caller decides
+    whether to try the next provider or fall back to catalogue-only results.
+    `reasoning_effort: low` keeps thinking short because this is a picking task,
+    not a maths problem.
+    """
+    payload = {
+        "model": provider.model,
+        "messages": messages,
+        "response_format": {"type": "json_object"},
+        "reasoning_effort": "low",
+        "temperature": 0.4,
+        "max_completion_tokens": 700,
+    }
+    headers = {
+        "Authorization": f"Bearer {provider.api_key}",
+        "Content-Type": "application/json",
+        **provider.extra_headers,
+    }
+    async with httpx.AsyncClient(timeout=25.0) as client:
+        response = await client.post(
+            f"{provider.base_url}/chat/completions", json=payload, headers=headers
+        )
+    if response.status_code != 200:
+        # 429 is the free route saying "not now"; 402 means it wants credit.
+        raise RuntimeError(f"{provider.name} returned {response.status_code}")
+    body = response.json()
+    content = body["choices"][0]["message"]["content"]
+    if isinstance(content, list):  # some providers return content parts
+        content = "".join(part.get("text", "") for part in content if isinstance(part, dict))
+    return read_json_reply(content), body.get("usage", {})
+
+
+def _hash(question: str) -> str:
+    normalised = " ".join(question.lower().split())
+    return hashlib.sha256(normalised.encode("utf-8")).hexdigest()
+
+
+async def model_calls_today(session: AsyncSession, provider_name: str) -> int:
+    """How much of one provider's free daily quota we have spent today."""
+    start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    return int(
+        (
+            await session.execute(
+                select(func.count(AssistantQuery.id)).where(
+                    AssistantQuery.source == "model",
+                    AssistantQuery.provider == provider_name,
+                    AssistantQuery.created_at >= start,
+                )
+            )
+        ).scalar_one()
+    )
+
+
+async def cached_answer(session: AsyncSession, question: str) -> AssistantQuery | None:
+    """A stored answer for the same question, if it is still fresh."""
+    cutoff = datetime.now(timezone.utc) - timedelta(days=settings.assistant_cache_days)
+    return (
+        await session.execute(
+            select(AssistantQuery).where(
+                AssistantQuery.query_hash == _hash(question), AssistantQuery.created_at >= cutoff
+            )
+        )
+    ).scalar_one_or_none()
+
+
+def _pick_payload(title: Title, reason: str, is_free: bool) -> dict:
+    return {
+        "id": title.id,
+        "slug": title.slug,
+        "title": title.title,
+        "poster": f"/media/{title.poster}" if title.poster else None,
+        "year": title.year,
+        "episodes": title.episodes,
+        "format": title.format,
+        "score": float(title.score) if title.score is not None else None,
+        "genres": list(title.genres or []),
+        "free": is_free,
+        "reason": reason,
+    }
+
+
+async def _free_ids(session: AsyncSession, ids: list[int]) -> set[int]:
+    if not ids:
+        return set()
+    rows = await session.execute(
+        select(WatchOffer.title_id).where(
+            WatchOffer.title_id.in_(ids),
+            WatchOffer.region == "IN",
+            WatchOffer.monetization.in_(FREE_TYPES),
+        )
+    )
+    return {row[0] for row in rows.all()}
+
+
+async def ask(session: AsyncSession, question: str) -> dict:
+    """The whole flow, end to end. The router only checks the request shape.
+
+    Order of events: cache -> retrieve -> try each provider that still has free
+    quota today -> check the reply against the catalogue -> store the answer.
+    Every exit that is not a model answer still returns real titles.
+    """
+    question = " ".join(question.split())[:200]
+    started = time.monotonic()
+    chain = provider_chain()
+
+    cached = await cached_answer(session, question)
+    if cached is not None:
+        remaining = await _remaining_for(session, chain)
+        return {**cached.answer, "mode": "cache", "remaining": remaining}
+
+    filters = parse_question(question)
+    named = await find_named_title(session, question)
+    if named is not None:
+        filters.like_title = named.title
+    candidates, applied = await retrieve(session, filters)
+    widened = applied is not filters
+    free = await _free_ids(session, [t.id for t in candidates])
+    remaining = await _remaining_for(session, chain)
+
+    # --- Fallback: no key, every quota gone, or every provider refused ------
+    def fallback(note: str) -> dict:
+        return {
+            "mode": "fallback",
+            "provider": None,
+            "model": None,
+            "intro": "The assistant is resting, so here are the closest matches from the catalogue.",
+            "understood": filters.describe(),
+            "widened": widened,
+            "applied": applied.describe(),
+            "picks": [_pick_payload(t, "", t.id in free) for t in candidates[:5]],
+            "note": note + (" Nothing matched every part of that, so these are the closest." if widened else ""),
+            "remaining": remaining,
+        }
+
+    if not chain:
+        return fallback("No AI key is configured on this server.")
+    if remaining <= 0:
+        return fallback("Today's free AI allowance is used up. Browse the catalogue as usual; it resets at midnight UTC.")
+
+    # --- The model turn: first provider that answers wins -------------------
+    by_id = {t.id: t for t in candidates}
+    messages = build_messages(question, candidates)
+    failure: str | None = None
+    for provider in chain:
+        used_today = await model_calls_today(session, provider.name)
+        if used_today >= provider.daily_limit:
+            failure = f"{provider.name}'s free daily allowance is used up."
+            continue
+        try:
+            answer, usage = await call_model(provider, messages)
+        except Exception as exc:  # refused, timed out, or unparseable
+            failure = f"{provider.name} did not answer ({type(exc).__name__})."
+            continue
+
+        picks = []
+        for item in (answer.get("picks") or [])[:5]:
+            title = by_id.get(item.get("id"))
+            if title is None:  # the model invented an id - drop it, never show it
+                continue
+            # Some models type a non-breaking hyphen; keep the text plain ASCII.
+            reason = str(item.get("reason") or "").replace("\u2011", "-").strip()[:240]
+            picks.append(_pick_payload(title, reason, title.id in free))
+
+        if not picks:  # a reply with no usable ids is a failed reply
+            failure = f"{provider.name}'s reply did not match any title in the catalogue."
+            continue
+
+        result = {
+            "mode": "model",
+            "provider": provider.name,
+            "model": provider.model,
+            "intro": str(answer.get("intro") or "").replace("\u2011", "-").strip()[:240],
+            "understood": filters.describe(),
+            "widened": widened,
+            "applied": applied.describe(),
+            "picks": picks,
+            "note": None,
+            "remaining": max(0, remaining - 1),
+        }
+        session.add(
+            AssistantQuery(
+                query_hash=_hash(question),
+                query_text=question,
+                answer=result,
+                source="model",
+                provider=provider.name,
+                model=provider.model,
+                prompt_tokens=int(usage.get("prompt_tokens") or 0),
+                completion_tokens=int(usage.get("completion_tokens") or 0),
+                latency_ms=int((time.monotonic() - started) * 1000),
+            )
+        )
+        await session.commit()
+        return result
+
+    return fallback(failure or "The AI providers are busy right now.")
+
+
+async def _remaining_for(session: AsyncSession, chain: list[Provider]) -> int:
+    """Free model calls left today across the whole chain (the UI shows one number)."""
+    total = 0
+    for provider in chain:
+        used = await model_calls_today(session, provider.name)
+        total += max(0, provider.daily_limit - used)
+    return total

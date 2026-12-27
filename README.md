@@ -47,6 +47,47 @@ Charcoal, washi grain, serif display type, a brush-stroke rule under each row he
 |---|---|---|
 | ![leaf](docs/screenshots/theme-leaf.png) | ![sumi](docs/screenshots/theme-sumi.png) | ![ember](docs/screenshots/theme-ember.png) |
 
+## Ask Kitsune: the AI assistant
+
+The search box answers exact titles. "Ask Kitsune" answers the question people actually have: *something dark and psychological under 25 episodes*. You type plain words, it returns 3 to 5 real titles from this catalogue with a one-line reason for each.
+
+It is retrieval-augmented, and that shape is the point:
+
+1. **Understand.** `parse_question()` in `backend/app/assistant.py` reads the sentence with plain string matching - genre words, episode limits ("under 25" means 24), decades, movie vs series, "free", "best", and any title we already know ("like One Piece but shorter"). No model call, so this step is free and predictable.
+2. **Retrieve.** One SQL query over `titles` with a `where` clause per understood constraint, ordered by score or popularity, capped at 24 candidates. If the full question matches fewer than 12 titles it drops one constraint at a time (years, then episode count, then genre) and keeps what each attempt found, so a narrow ask still gets an answer - and the page says what it widened.
+3. **Ask.** Only those candidates go to the model, as compact lines (`id | title | year | episodes | format | genres | score | synopsis`), with a fixed instruction to reply in JSON: an intro line plus picks with a reason. `reasoning_effort: low`, `max_completion_tokens: 700`, temperature 0.4.
+4. **Check.** The reply is parsed, and every pick must match an id that came from the catalogue. An invented id is dropped, never shown. Titles and posters in the answer are read from the database, not from the model's text.
+5. **Cache.** The finished answer is stored in `assistant_queries` under a hash of the normalised question, for 7 days. The same question twice costs no quota.
+
+**Provider:** [OpenRouter](https://openrouter.ai), model `openrouter/free` - OpenRouter's own free router, which picks an available free model for the request. No card, no credit, no paid model anywhere in the request, so nothing can be billed: the model field is a single free slug, never a fallback array that could contain a paid entry. OpenRouter's free allowance is **50 requests a day** while the account holds no credit, with its own per-minute limits on top.
+
+**Fallback provider:** [Groq](https://console.groq.com), model `openai/gpt-oss-120b`, also free tier - **10 requests/minute, 100 requests/day, 8,000 tokens/minute, 200,000 tokens/day** as reported by that account's own Limits page. It is only called when OpenRouter is not configured or has refused, and only one provider answers each question. `ASSISTANT_PROVIDER` picks which one leads.
+
+**Guards, all of them visible in the code:**
+
+| Guard | Where | Value |
+|---|---|---|
+| Daily ceiling | `ASSISTANT_DAILY_LIMIT` | per provider: 40 on OpenRouter (of its free 50), 80 on Groq (of its free 100) |
+| Per-browser limit | `TokenBucket` in `app/ratelimit.py` | 4 questions a minute per browser session |
+| Question size | `AskIn` schema | 3 to 200 characters |
+| Prompt size | `build_messages()` | 24 candidates, 150 characters of synopsis each |
+| Reply size | `call_model()` | 700 completion tokens, 25 second timeout |
+| Cache | `assistant_queries` | identical question = no model call, 7 days |
+
+**When the model is not available** - no key configured, quota spent on every provider, a refused request (OpenRouter answers `429` when the free route is saturated), or a reply that matches nothing - the endpoint still answers: `mode: "fallback"` returns the retrieved titles with no reasons and a plain sentence saying the assistant is resting. The page shows the same cards, so nothing looks broken, and browsing works exactly as before.
+
+**Running it locally:** put a key in the environment, never in the repo or the client bundle.
+
+```bash
+export OPENROUTER_API_KEY=sk-or-...   # preferred
+export GROQ_API_KEY=gsk_...           # used when OpenRouter is absent or refuses
+cd backend && PYTHONPATH=. uvicorn app.main:app --reload
+```
+
+On Render the same values are environment variables on the service (`OPENROUTER_API_KEY`, `GROQ_API_KEY`, both marked `sync: false` in `render.yaml` so they are set in the dashboard and never committed).
+
+**Files:** `backend/app/assistant.py` (all five steps), `backend/app/routers/assistant.py` (HTTP + rate limit), `backend/app/models.py` → `AssistantQuery` (cache, quota counting, audit), `backend/tests/check_assistant.py` (parser and cache-key checks, runs on bare Python).
+
 ## Stack
 
 | Layer | Choice | Why |
@@ -58,6 +99,7 @@ Charcoal, washi grain, serif display type, a brush-stroke rule under each row he
 | Images | served from `/media` | posters and banners are downloaded once, so the demo works offline |
 | Data | AniList (catalogue) + JustWatch (availability) | both public, no key needed for the demo |
 | Data (production path) | TMDB | `app/importers/tmdb.py` writes the same shape when `TMDB_API_KEY` is set |
+| AI | OpenRouter free router (`openrouter/free`), Groq free tier as fallback | retrieval first, model only ranks and explains; keys stay server-side |
 
 ## Run it
 
@@ -162,6 +204,10 @@ The frontend is written to be read, not just run: one component per file, no cle
 | `src/pages/TitlePage.jsx` | `useParams`, several `useState` slices, `useEffect` syncing fetched data into state, `useCallback` |
 | `src/pages/SearchPage.jsx` | `useSearchParams`, controlled input, debounce inside `useEffect` |
 | `src/pages/MyListPage.jsx` | conditional rendering based on auth, optimistic removal from a list |
+| `src/pages/AskPage.jsx` | `useSearchParams` driving a fetch, skeleton state, three-way conditional render (loading / answer / fallback notice) |
+| `src/hooks/useAskKitsune.js` | a custom hook with a request counter in `useRef` so an older answer cannot overwrite a newer one |
+| `src/components/AskPickCard.jsx` | a pure presentational component, no state at all |
+| `src/components/AskBand.jsx` | a form that navigates instead of fetching, so the home page stays fast |
 | `src/components/NavBar.jsx` | scroll listener in `useEffect`, `NavLink` active styles, `useNavigate` |
 | `src/components/HeroBanner.jsx` | `useState` index, `setInterval` in `useEffect` with cleanup, props |
 | `src/components/TitleRow.jsx` | `useRef` on a DOM node, calling a DOM method imperatively |
@@ -188,6 +234,8 @@ The frontend is written to be read, not just run: one component per file, no cle
 | POST | `/api/community/titles/{id}/comments` | rate limited, broadcast to the room |
 | POST | `/api/community/watchlist` | accepts `Idempotency-Key` |
 | PUT | `/api/community/progress/{id}` | optimistic lock via `expected_updated_at` |
+| POST | `/api/assistant/ask` | retrieval + model answer, cached, rate limited, falls back to catalogue-only |
+| GET | `/api/assistant/status` | model name and how much of the free daily quota is left |
 | WS | `/ws?rooms=title:42,lobby` | comments, rating averages, presence, lobby activity |
 | GET | `/api/health` | pool counters and WebSocket frame stats |
 
@@ -198,6 +246,8 @@ The frontend is written to be read, not just run: one component per file, no cle
 - **No email verification or password reset.** Accounts are for the demo.
 - **No migrations.** Tables are created on boot; a real deploy would use Alembic.
 - **Not multi-region.** Availability is seeded for India only; the API takes a `region` parameter but only `IN` has data.
+- **The assistant never bills anything.** It calls a free model slug with no paid fallback entry, so a request cannot become a charge even if the free route is saturated - it returns a refusal instead, and the page falls back to browsing.
+- **The assistant is not a chatbot.** It answers one question about what to watch, from this catalogue only, with no memory of earlier questions and no free-form chat. That is the useful scope, and it keeps the free quota intact.
 - **Rate limiting is per process.** It uses an in-memory token bucket, so it would need Redis behind more than one API instance.
 
 ## Data and attribution
