@@ -1,0 +1,26 @@
+# Render blueprint: one free web service that runs the API and serves the built
+# React app from the same origin (so cookies, fetch and the WebSocket need no CORS).
+# The database lives on Neon's free tier; paste its connection string into
+# DATABASE_URL when Render asks for it.
+services:
+  - type: web
+    name: kitsune
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r backend/requirements.txt && cd frontend && npm ci && npm run build
+    startCommand: cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.6
+      - key: DATABASE_URL
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: AUTO_SEED
+        value: "1"
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "120"
+      - key: CORS_ORIGINS
+        value: "https://kitsune.onrender.com"

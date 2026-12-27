@@ -7,6 +7,11 @@
 
 const TOKEN_KEY = "kitsune.token";
 
+// When the app is served by the API itself this stays empty and every call is
+// same-origin. Set VITE_API_BASE at build time if you host the frontend
+// somewhere else (for example https://kitsune-api.onrender.com).
+export const API_BASE = import.meta.env.VITE_API_BASE || "";
+
 export function getToken() {
   return window.localStorage.getItem(TOKEN_KEY);
 }
@@ -31,7 +36,7 @@ async function request(path, options = {}) {
   if (token) headers.Authorization = `Bearer ${token}`;
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
 
-  const response = await fetch(path, {
+  const response = await fetch(`${API_BASE}${path}`, {
     method: options.method || "GET",
     headers,
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
@@ -62,5 +67,5 @@ export const api = {
 // Images come from the API's /media mount, so a poster filename becomes a URL.
 export function mediaUrl(filename) {
   if (!filename) return null;
-  return filename.startsWith("http") ? filename : filename;
+  return filename.startsWith("http") ? filename : `${API_BASE}${filename}`;
 }

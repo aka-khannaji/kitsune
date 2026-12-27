@@ -10,7 +10,7 @@
 // Why a custom hook: three different components need a live connection, and the
 // connect / reconnect / cleanup logic should exist exactly once.
 import { useEffect, useRef, useState } from "react";
-import { getToken } from "../api/client";
+import { API_BASE, getToken } from "../api/client";
 
 export function useLiveRoom(rooms, onEvent) {
   const [connected, setConnected] = useState(false);
@@ -30,10 +30,14 @@ export function useLiveRoom(rooms, onEvent) {
     let closedByUs = false;
 
     function connect() {
-      const protocol = window.location.protocol === "https:" ? "wss" : "ws";
+      // Same-origin by default. With VITE_API_BASE set, the socket follows the
+      // API host instead of the page host.
+      const base = API_BASE || window.location.origin;
+      const url = new URL(base.startsWith("http") ? base : window.location.origin);
+      const protocol = url.protocol === "https:" ? "wss" : "ws";
       const token = getToken();
       const query = `rooms=${encodeURIComponent(roomKey)}${token ? `&token=${token}` : ""}`;
-      socket = new WebSocket(`${protocol}://${window.location.host}/ws?${query}`);
+      socket = new WebSocket(`${protocol}://${url.host}/ws?${query}`);
 
       socket.onopen = () => setConnected(true);
       socket.onmessage = (message) => {
