@@ -14,7 +14,12 @@ import "./styles/app.css";
 const theme = new URLSearchParams(window.location.search).get("theme");
 if (theme) document.documentElement.dataset.theme = theme;
 
-ReactDOM.createRoot(document.getElementById("root")).render(
+// index.html ships a plain-HTML shell so the first paint happens before this
+// bundle parses. Once React has painted the real app, the shell is removed.
+const root = ReactDOM.createRoot(document.getElementById("root"));
+requestAnimationFrame(() => document.getElementById("shell")?.remove());
+
+root.render(
   <React.StrictMode>
     <BrowserRouter>
       <AuthProvider>
