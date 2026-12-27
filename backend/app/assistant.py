@@ -807,6 +807,45 @@ TOOL_SYSTEM = (
 )
 
 
+def local_filters(filters: Filters, named) -> dict:
+    """The AniList filters the question itself already gives us, with no model call.
+
+    Choosing filters is classification, not writing, and the parser plus the
+    named title's own genres answer it for free. That saves a whole model
+    request per question, which on a 100-a-day free tier is the difference
+    between about 50 and about 100 questions a day, and it removes the extra
+    round trip before the first token. Returns {} when the question gave us
+    nothing to search on, so the model still gets its turn.
+    """
+    args: dict = {}
+
+    genres = list(filters.genres)
+    if named is not None and filters.similar_hint:
+        # "demon slayer jaisa kuch" -> what the viewer said (say, Romance) plus
+        # the genres Demon Slayer itself is tagged with.
+        for genre in named.genres or []:
+            if genre not in genres:
+                genres.append(genre)
+    if genres:
+        args["genres"] = genres[:4]
+
+    if named is not None and not filters.similar_hint:
+        # The viewer named a show without asking for something like it.
+        args["search"] = named.title.split(":")[0].strip()
+
+    if filters.max_episodes:
+        args["max_episodes"] = filters.max_episodes
+    if filters.min_episodes:
+        args["min_episodes"] = filters.min_episodes
+    if filters.year_from and filters.year_from == filters.year_to:
+        args["year"] = filters.year_from
+    if filters.format:
+        args["format"] = filters.format
+    if args:
+        args["sort"] = "SCORE_DESC" if filters.best_first else "POPULARITY_DESC"
+    return args
+
+
 async def choose_filters(provider: Provider, question: str, filters: Filters) -> dict:
     """Phase one: the model picks the AniList filters. Falls back to our parser."""
     fallback_args: dict = {}
@@ -868,7 +907,7 @@ async def anilist_search(session: AsyncSession, tool_args: dict) -> list[dict]:
     can see each title's genres for itself.
     """
     args = {key: value for key, value in tool_args.items() if key != "per_page"}
-    genres = list(args.pop("genres", None) or [])[:3]
+    genres = list(args.pop("genres", None) or [])[:4]
 
     if args.get("search") or not genres:
         results = await search_anime(session, **args, per_page=20)
@@ -1425,10 +1464,15 @@ async def ask_stream(session: AsyncSession, question: str):
             continue
 
         try:
-            # Phase one: the model picks the AniList filters, we run the search.
-            if not await pacer_for(provider).spend(1000, max_wait=20.0):
-                raise RuntimeError("token budget busy for the filter call")
-            tool_args = await choose_filters(provider, question, filters)
+            # Phase one: prefer the filters the question already gave us. The
+            # model only chooses them when the parser found nothing to search on.
+            tool_args = local_filters(filters, named)
+            if tool_args:
+                print(f"[ask] filters from the parser: {tool_args}", flush=True)
+            else:
+                if not await pacer_for(provider).spend(1000, max_wait=20.0):
+                    raise RuntimeError("token budget busy for the filter call")
+                tool_args = await choose_filters(provider, question, filters)
             results = await anilist_search(session, tool_args)
             source = "anilist"
 
