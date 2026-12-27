@@ -63,8 +63,23 @@ if os.path.isdir(settings.media_dir):
     app.mount("/media", StaticFiles(directory=settings.media_dir), name="media")
 
 
+@app.get("/api/health")
+async def health():
+    return {
+        "status": "ok",
+        "db_pool": pool_snapshot(),
+        "realtime": manager.stats(),
+        "limits": {
+            "ws_queue_size": settings.ws_queue_size,
+            "comments_per_minute": settings.rate_limit_per_minute // 3 or 20,
+        },
+    }
+
+
 DIST = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
 
+# Registered last on purpose: FastAPI matches routes in order, so a catch-all
+# defined earlier would swallow /api/*.
 if (DIST / "index.html").exists():
     app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="assets")
 
@@ -78,14 +93,3 @@ if (DIST / "index.html").exists():
         return FileResponse(DIST / "index.html")
 
 
-@app.get("/api/health")
-async def health():
-    return {
-        "status": "ok",
-        "db_pool": pool_snapshot(),
-        "realtime": manager.stats(),
-        "limits": {
-            "ws_queue_size": settings.ws_queue_size,
-            "comments_per_minute": settings.rate_limit_per_minute // 3 or 20,
-        },
-    }
