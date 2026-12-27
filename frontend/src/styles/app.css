@@ -2284,6 +2284,50 @@ body {
 .ask-answer__intro {
   font-size: 1.02rem;
   margin-bottom: 6px;
+  /* the model writes the intro as several short lines; keep them as lines */
+  white-space: pre-line;
+}
+
+.ask-answer__overview {
+  color: #9fb6b6;
+  font-size: 0.78rem;
+  margin-bottom: 14px;
+}
+
+.ask-answer__credit {
+  color: var(--muted);
+  font-size: 0.72rem;
+  margin: -8px 0 14px;
+}
+
+.ask-answer__credit a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.ask-clarify {
+  margin: 6px 0 18px;
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 138, 61, 0.35);
+  border-radius: 14px;
+  background: rgba(255, 138, 61, 0.07);
+}
+
+.ask-clarify__question {
+  font-size: 0.98rem;
+  margin-bottom: 10px;
+}
+
+.ask-clarify__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ask-clarify__why {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 0.8rem;
 }
 
 .ask-answer__understood {
@@ -2308,6 +2352,8 @@ body {
 }
 
 .ask-pick {
+  animation: ask-enter 160ms ease-out both;
+  animation-delay: var(--enter-delay, 0ms);
   display: grid;
   grid-template-columns: 84px 1fr;
   gap: 14px;
@@ -2356,6 +2402,12 @@ body {
   margin-top: 8px;
   font-size: 0.88rem;
   line-height: 1.5;
+}
+
+.ask-pick__official {
+  margin-top: 8px;
+  color: #9fb6b6;
+  font-size: 0.74rem;
 }
 
 .ask-pick__genres {
@@ -2410,6 +2462,24 @@ body {
 @keyframes ask-blink {
   to {
     visibility: hidden;
+  }
+}
+
+@keyframes ask-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Anyone who asked their device for less motion gets the cards immediately. */
+@media (prefers-reduced-motion: reduce) {
+  .ask-pick {
+    animation: none;
   }
 }
 

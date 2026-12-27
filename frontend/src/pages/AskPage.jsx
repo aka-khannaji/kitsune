@@ -95,6 +95,40 @@ export function AskPage() {
         <section className="ask-answer">
           {answer.intro && <p className="ask-answer__intro">{answer.intro}</p>}
 
+          {answer.overview && <p className="ask-answer__overview">{answer.overview}</p>}
+
+          {answer.source === "anilist" && (
+            <p className="ask-answer__credit">
+              Anime data by{" "}
+              <a href="https://anilist.co" target="_blank" rel="noreferrer">
+                AniList
+              </a>
+            </p>
+          )}
+
+          {answer.clarify && (
+            <div className="ask-clarify">
+              <p className="ask-clarify__question">{answer.clarify.question}</p>
+              <div className="ask-clarify__options">
+                {answer.clarify.options.map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    className="chip"
+                    onClick={() => {
+                      const next = `${query || text} ${option}`.trim();
+                      setText(next);
+                      setParams({ q: next });
+                    }}
+                  >
+                    {option}
+                  </button>
+                ))}
+              </div>
+              {answer.clarify.why && <p className="ask-clarify__why">{answer.clarify.why}</p>}
+            </div>
+          )}
+
           {answer.provider && (
             <p className="ask-answer__understood">
               Answered by {answer.provider} · {answer.model}
@@ -108,8 +142,8 @@ export function AskPage() {
           {isFallback && answer.note && <p className="ask-answer__note">{answer.note}</p>}
 
           <div className="ask-answer__list">
-            {answer.picks.map((pick) => (
-              <AskPickCard key={pick.id} pick={pick} />
+            {answer.picks.map((pick, index) => (
+              <AskPickCard key={pick.id} pick={pick} index={index} />
             ))}
           </div>
 

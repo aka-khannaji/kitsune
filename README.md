@@ -49,45 +49,51 @@ Charcoal, washi grain, serif display type, a brush-stroke rule under each row he
 
 ## Ask Kitsune: the AI assistant
 
-The search box answers exact titles. "Ask Kitsune" answers the question people actually have: *something dark and psychological under 25 episodes*. You type plain words, it returns 3 to 5 real titles from this catalogue with a one-line reason for each.
+The search box answers exact titles. "Ask Kitsune" answers the question people actually have: *something dark and psychological under 25 episodes*, or *demon slayer jaisa kuch but thoda romantic*. It returns six real titles with a one-line reason for each, and every fact on the card comes from the database, not from the model's prose.
 
-It is retrieval-augmented, and that shape is the point:
+The model is not handed a pre-filtered shortlist. It is handed a **tool**.
 
-1. **Understand.** `parse_question()` in `backend/app/assistant.py` reads the sentence with plain string matching - genre words, episode limits ("under 25" means 24), decades, movie vs series, "free", "best", and any title we already know ("like One Piece but shorter"). No model call, so this step is free and predictable.
-2. **Retrieve.** One SQL query over `titles` with a `where` clause per understood constraint, ordered by score or popularity, capped at 24 candidates. If the full question matches fewer than 12 titles it drops one constraint at a time (years, then episode count, then genre) and keeps what each attempt found, so a narrow ask still gets an answer - and the page says what it widened.
-3. **Ask.** Only those candidates go to the model, as compact lines (`id | title | year | episodes | format | genres | score | synopsis`), with a fixed instruction to reply in JSON: an intro line plus picks with a reason. `reasoning_effort: low`, `max_completion_tokens: 700`, temperature 0.4.
-4. **Check.** The reply is parsed, and every pick must match an id that came from the catalogue. An invented id is dropped, never shown. Titles and posters in the answer are read from the database, not from the model's text.
-5. **Cache.** The finished answer is stored in `assistant_queries` under a hash of the normalised question, for 7 days. The same question twice costs no quota.
+1. **Understand (free, no model call).** `parse_question()` in `backend/app/assistant.py` reads the sentence with plain string matching - genre words, episode limits ("under 25" means 24), decades, movie vs series, "free", "best", Hinglish similar-to forms ("demon slayer jaisa kuch"), and any title we already know. Its output is a steer, not a cage.
+2. **The model picks the search.** `choose_filters()` sends the raw question to the model with one function schema, `search_anime` (free text, genres, min/max episodes, year, format, sort, page size). The model decides the filters from the question and calls the tool. If the provider cannot call tools, the parser's own filters are used instead, so the path never dies here.
+3. **AniList answers.** `backend/app/anilist.py` runs that search against AniList's public GraphQL endpoint - no key, no auth - and normalises each hit to id, romaji and English title, year, episodes, format, genres, score, plain-text synopsis, cover image, AniList page URL and official streaming links. Two rules live in the code rather than the prompt: every response is cached in Postgres (`anilist_cache`, 6 hours), and only links to a whitelist of official services (Crunchyroll, Netflix, Prime Video, HIDIVE, Muse Asia, JioHotstar, YouTube and friends) are ever returned. A title with no official source says so and links nowhere else.
+4. **One loosening step.** AniList reads several genres as "all of these", so asking for Action *and* Romance at once returns the handful of obscure shows tagged with both. Each of the model's top three genres is searched on its own, the pages are merged best-score-first, and one entry per franchise is kept. If the page is still thin the filters relax one step at a time before the answer is written.
+5. **The answer.** `build_answer_messages()` gives the model the question plus the tool's own rows and asks for JSON: an intro of 5 to 9 short lines (what was understood, why these fit, the shape of the set, an honest caveat, one nudge) and six picks with a reason each. The intro streams token by token as the model writes it. The set's numbers are computed in code (`set_facts`, `overview_line`) and shown as a separate line, so the model never states a count it could get wrong.
+6. **Check.** Every pick must match an id the tool returned; an id it did not return is dropped, never shown. Titles, years, scores and posters are read from the tool's rows, not from the model's text. The title the viewer named is removed from its own "something like X" results.
+7. **Cache.** The finished answer is stored in `assistant_queries` under a versioned hash of the normalised question for 7 days. The same question twice costs no quota.
 
-**Provider:** [OpenRouter](https://openrouter.ai), model `openrouter/free` - OpenRouter's own free router, which picks an available free model for the request. No card, no credit, no paid model anywhere in the request, so nothing can be billed: the model field is a single free slug, never a fallback array that could contain a paid entry. OpenRouter's free allowance is **50 requests a day** while the account holds no credit, with its own per-minute limits on top.
+**When the ask is too vague to search** ("kuch acha batao" - no genre, no length, no era, no named title) the question replaces the picks: `needs_clarifying()` detects it and `build_clarify()` returns one narrowing question with two or three concrete options, each a button on the page. Choosing one re-asks with that option appended.
 
-**Fallback provider:** [Groq](https://console.groq.com), model `openai/gpt-oss-120b`, also free tier - **10 requests/minute, 100 requests/day, 8,000 tokens/minute, 200,000 tokens/day** as reported by that account's own Limits page. It is only called when OpenRouter is not configured or has refused, and only one provider answers each question. `ASSISTANT_PROVIDER` picks which one leads.
+**When AniList is slow, rate limited or down** the answer still arrives. `TokenPacer` in `app/ratelimit.py` holds AniList to 30 requests a minute, the 6-hour cache absorbs repeats, and if a search comes back empty the local catalogue is used as the fallback path (`source: "catalogue"`), so the page shows titles instead of an apology.
+
+**Providers:** [Groq](https://console.groq.com) leads with `openai/gpt-oss-120b` (free tier: 8,000 tokens/minute, 100 requests/day as reported by that account's own Limits page), [OpenRouter](https://openrouter.ai) is the fallback (`openrouter/free`), and each provider has its own daily ceiling. `reasoning_effort: low` is not a nicety: without it these models think silently for 10-15 seconds before the first token.
 
 **Guards, all of them visible in the code:**
 
 | Guard | Where | Value |
 |---|---|---|
-| Daily ceiling | `ASSISTANT_DAILY_LIMIT` | per provider: 40 on OpenRouter (of its free 50), 80 on Groq (of its free 100) |
+| Daily ceiling | `ASSISTANT_DAILY_LIMIT` | per provider: 80 on Groq, 40 on OpenRouter |
 | Per-browser limit | `TokenBucket` in `app/ratelimit.py` | 4 questions a minute per browser session |
+| Provider token pacer | `TokenPacer` in `app/ratelimit.py` | 8,000 tokens/minute, 700 reserved for the filter call, the rest estimated from the prompt |
+| AniList pacer | `anilist.py` | 30 requests/minute, plus a 6-hour Postgres cache |
+| Official sources only | `official_links()` in `anilist.py` | whitelist of streaming services; nothing else is ever linked |
 | Question size | `AskIn` schema | 3 to 200 characters |
-| Prompt size | `build_messages()` | 24 candidates, 150 characters of synopsis each |
-| Reply size | `call_model()` | 700 completion tokens |
-| Failover speed | `Provider.timeout_seconds` | OpenRouter 12s, Groq 20s - a slow free model hands over to Groq instead of making the page wait |
-| Cache | `assistant_queries` | identical question = no model call, 7 days |
+| Reply size | `call_model()` | 700 completion tokens, 9 intro lines, 6 picks |
+| Failover speed | `Provider.timeout_seconds` | 1.5s first-token budget, 10s per provider wall clock |
+| Id check | `ask_stream()` | a pick whose id the tool did not return is dropped |
 
-**When the model is not available** - no key configured, quota spent on every provider, a refused request (OpenRouter answers `429` when the free route is saturated), or a reply that matches nothing - the endpoint still answers: `mode: "fallback"` returns the retrieved titles with no reasons and a plain sentence saying the assistant is resting. The page shows the same cards, so nothing looks broken, and browsing works exactly as before.
+**The page** (`src/pages/AskPage.jsx`) streams the intro line by line as the tokens arrive, holds skeleton cards in the reserved grid space while the text is still streaming, and then fades the real cards in with a small upward slide: 20 ms apart, under 200 ms in total, when the answer lands all at once, and immediately with no artificial delay if the cards arrive after the text. `prefers-reduced-motion: reduce` turns the entrance off. Nothing shifts as cards arrive because the grid rows are already there.
 
 **Running it locally:** put a key in the environment, never in the repo or the client bundle.
 
 ```bash
-export OPENROUTER_API_KEY=sk-or-...   # preferred
-export GROQ_API_KEY=gsk_...           # used when OpenRouter is absent or refuses
+export GROQ_API_KEY=gsk_...           # preferred
+export OPENROUTER_API_KEY=sk-or-...   # used when Groq is absent or refuses
 cd backend && PYTHONPATH=. uvicorn app.main:app --reload
 ```
 
-On Render the same values are environment variables on the service (`OPENROUTER_API_KEY`, `GROQ_API_KEY`, both marked `sync: false` in `render.yaml` so they are set in the dashboard and never committed).
+On Render the same values are environment variables on the service (`GROQ_API_KEY`, `OPENROUTER_API_KEY`, both marked `sync: false` in `render.yaml` so they are set in the dashboard and never committed).
 
-**Files:** `backend/app/assistant.py` (all five steps), `backend/app/routers/assistant.py` (HTTP + rate limit), `backend/app/models.py` → `AssistantQuery` (cache, quota counting, audit), `backend/tests/check_assistant.py` (parser and cache-key checks, runs on bare Python).
+**Files:** `backend/app/assistant.py` (steps 1-7), `backend/app/anilist.py` (the tool), `backend/app/routers/assistant.py` (HTTP, SSE, rate limit), `backend/app/models.py` → `AssistantQuery` and `AniListCache`, `backend/tests/check_assistant.py` (parser and cache-key checks), `docs/testing/assistant-qa.md` (the QA log), `tools/test_assistant.py` (the black-box test runner).
 
 ## Stack
 
@@ -205,9 +211,9 @@ The frontend is written to be read, not just run: one component per file, no cle
 | `src/pages/TitlePage.jsx` | `useParams`, several `useState` slices, `useEffect` syncing fetched data into state, `useCallback` |
 | `src/pages/SearchPage.jsx` | `useSearchParams`, controlled input, debounce inside `useEffect` |
 | `src/pages/MyListPage.jsx` | conditional rendering based on auth, optimistic removal from a list |
-| `src/pages/AskPage.jsx` | `useSearchParams` driving a fetch, skeleton state, three-way conditional render (loading / answer / fallback notice) |
+| `src/pages/AskPage.jsx` | `useSearchParams` driving a streaming fetch, skeleton state, multi-line text, clarify buttons that re-ask, a four-way conditional render (loading / clarify / answer / fallback notice) |
 | `src/hooks/useAskKitsune.js` | a custom hook with a request counter in `useRef` so an older answer cannot overwrite a newer one |
-| `src/components/AskPickCard.jsx` | a pure presentational component, no state at all |
+| `src/components/AskPickCard.jsx` | a pure presentational component, no state at all, one CSS custom property per instance driving its entrance delay |
 | `src/components/AskBand.jsx` | a form that navigates instead of fetching, so the home page stays fast |
 | `src/components/NavBar.jsx` | scroll listener in `useEffect`, `NavLink` active styles, `useNavigate` |
 | `src/components/HeroBanner.jsx` | `useState` index, `setInterval` in `useEffect` with cleanup, props |
@@ -253,4 +259,4 @@ The frontend is written to be read, not just run: one component per file, no cle
 
 ## Data and attribution
 
-Catalogue metadata and artwork come from [AniList](https://anilist.co) (public GraphQL API). Streaming availability comes from [JustWatch](https://www.justwatch.com) — the same data TMDB serves through `/watch/providers` — for the India region, with every link pointing at the provider's own page. The TMDB importer is included for the production path. Kitsune is a portfolio project and is not affiliated with any studio or streaming platform.
+Catalogue metadata and artwork come from [AniList](https://anilist.co) (public GraphQL API); the assistant searches AniList live and says so on the page. Streaming availability comes from [JustWatch](https://www.justwatch.com) — the same data TMDB serves through `/watch/providers` — for the India region, with every link pointing at the provider's own page. The TMDB importer is included for the production path. Kitsune is a portfolio project and is not affiliated with any studio or streaming platform.

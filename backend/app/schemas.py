@@ -200,7 +200,7 @@ class AskIn(BaseModel):
 
 class AskPickOut(BaseModel):
     id: int
-    slug: str
+    slug: str = ""
     title: str
     poster: str | None
     year: int | None
@@ -210,6 +210,9 @@ class AskPickOut(BaseModel):
     genres: list[str]
     free: bool
     reason: str = ""
+    # where the title came from: a local page path, or the AniList page URL
+    url: str | None = None
+    official: list[dict] = []
 
 
 class AskOut(BaseModel):
@@ -219,7 +222,13 @@ class AskOut(BaseModel):
     # which provider and model answered; null in fallback mode
     provider: str | None = None
     model: str | None = None
+    # "anilist" when the picks came from the live tool, "catalogue" otherwise
+    source: str = "catalogue"
     intro: str
+    # one factual line about the set, computed server-side from the picks
+    overview: str = ""
+    # set only when the ask was too vague to answer: one question, 2-3 options
+    clarify: dict | None = None
     # what we understood from the question, and - when the catalogue had nothing
     # that matched every part - what we widened it to
     understood: str

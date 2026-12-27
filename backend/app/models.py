@@ -244,3 +244,18 @@ class AssistantQuery(Base):
     completion_tokens: Mapped[int] = mapped_column(Integer, default=0)
     latency_ms: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AniListCache(Base):
+    """One row per distinct AniList search, so a repeated question costs a read.
+
+    The key is the JSON of the query variables, so "action under 12 episodes"
+    and "action under 13 episodes" are separate rows. The payload is the list of
+    normalised titles we would otherwise re-fetch.
+    """
+
+    __tablename__ = "anilist_cache"
+
+    key: Mapped[str] = mapped_column(Text, primary_key=True)
+    payload: Mapped[list] = mapped_column(JSONB, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

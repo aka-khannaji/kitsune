@@ -31,3 +31,41 @@ class TokenBucket:
                 return False
             self._state[key] = (tokens - cost, now)
             return True
+
+
+class TokenPacer:
+    """Spends a tokens-per-minute budget, waiting briefly when it is short.
+
+    Providers reject a request with 429 when their tokens-per-minute limit is
+    exceeded, and one Ask Kitsune answer is a few thousand tokens, so a burst of
+    three questions can trip it. This waits for budget instead of firing and
+    failing, and gives up when the wait would be longer than `max_wait` so the
+    caller can try another provider.
+    """
+
+    def __init__(self, per_minute: int) -> None:
+        self.capacity = float(per_minute)
+        self.rate = per_minute / 60.0
+        self.tokens = float(per_minute)
+        self.updated = time.monotonic()
+        self.lock = asyncio.Lock()
+
+    async def spend(self, amount: float, max_wait: float = 12.0) -> bool:
+        async with self.lock:
+            now = time.monotonic()
+            self.tokens = min(self.capacity, self.tokens + (now - self.updated) * self.rate)
+            self.updated = now
+
+            if self.tokens >= amount:
+                self.tokens -= amount
+                return True
+
+            wait_for = (amount - self.tokens) / self.rate
+            if wait_for > max_wait:
+                return False
+            await asyncio.sleep(wait_for)
+            now = time.monotonic()
+            self.tokens = min(self.capacity, self.tokens + (now - self.updated) * self.rate)
+            self.updated = now
+            self.tokens = max(0.0, self.tokens - amount)
+            return True
