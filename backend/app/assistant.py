@@ -95,6 +95,14 @@ GENRE_WORDS: dict[str, str] = {
     "youkai": "Supernatural",
 }
 
+# "Something like X" is the most common way people ask for a recommendation, and
+# in India half of them write it in Hinglish. Any of these words means "find the
+# title I just named and recommend things like it".
+SIMILAR_WORDS = (
+    "like", "similar to", "same as", "type ka", "type ki", "type of",
+    "jaisa", "jaisi", "jaise", "jaisa kuch", "jaisi koi", "waisa", "waisi",
+)
+
 SHORT_WORDS = ("short", "quick", "one sitting", "binge in a day", "not too long")
 LONG_WORDS = ("long", "hundreds of episodes", "never ends", "long running", "long-running")
 
@@ -117,6 +125,7 @@ class Filters:
     free_only: bool = False
     best_first: bool = False
     like_title: str | None = None
+    similar_hint: bool = False
 
     def describe(self) -> str:
         """Human-readable summary, shown in the API response and the README."""
@@ -289,25 +298,37 @@ def parse_question(question: str) -> Filters:
     if re.search(r"\b(best|top|highest rated|greatest|masterpiece|highly rated|acclaimed)\b", text):
         filters.best_first = True
 
+    if any(word in text for word in SIMILAR_WORDS):
+        filters.similar_hint = True
+
     return filters
 
 
 async def find_named_title(session: AsyncSession, question: str) -> Title | None:
     """"something like One Piece but shorter" -> the One Piece row.
 
-    We look for the longest catalogue title that appears inside the question, so
-    "jujutsu kaisen" wins over a stray "kaisen" somewhere else.
+    People name a show by its short name: "demon slayer jaisa kuch" against a
+    catalogue entry called "Demon Slayer: Kimetsu no Yaiba". So we compare the
+    part before the colon (and the romaji title) against the question, and the
+    longest match wins, which stops "kaisen" beating "jujutsu kaisen".
     """
-    text = question.lower()
-    rows = (await session.execute(select(Title.id, Title.title, Title.slug))).all()
-    matches = [(len(title), title, slug) for _id, title, slug in rows if len(title) > 3 and title.lower() in text]
-    if not matches:
+    text = " ".join(question.lower().split())
+    rows = (await session.execute(select(Title.title, Title.title_romaji, Title.slug))).all()
+
+    best_length = 0
+    best_slug: str | None = None
+    for title, romaji, slug in rows:
+        for candidate in (title, romaji):
+            if not candidate:
+                continue
+            short_name = candidate.split(":")[0].strip().lower()
+            if len(short_name) > 3 and short_name in text and len(short_name) > best_length:
+                best_length = len(short_name)
+                best_slug = slug
+
+    if best_slug is None:
         return None
-    matches.sort(reverse=True)
-    _, title, slug = matches[0]
-    return (
-        await session.execute(select(Title).where(Title.slug == slug))
-    ).scalar_one_or_none()
+    return (await session.execute(select(Title).where(Title.slug == best_slug))).scalar_one_or_none()
 
 
 def _candidate_query(filters: Filters, seed: Title | None, limit: int):
@@ -407,13 +428,17 @@ def build_messages(question: str, candidates: list[Title]) -> list[dict]:
     system = (
         "You are Kitsune, a recommendation assistant inside an anime streaming site. "
         "You get a viewer's request and a numbered list of titles from our catalogue. "
-        "Choose the 3 to 5 titles that best fit the request. "
+        "Choose the 5 or 6 titles that best fit the request. "
         "Reply with JSON only, no markdown, shaped exactly like: "
-        '{"intro": "one sentence, max 25 words", "picks": [{"id": 1, "reason": "max 30 words"}]} '
-        "Rules: use only ids from the list; never invent a title; each reason must point at "
+        '{"intro": "one sentence, max 30 words", "picks": [{"id": 1, "reason": "max 30 words"}]} '
+        "The intro is the one line the viewer reads first: write it the way a friend would text, in the "
+        "same language they used (Hinglish for Hinglish, English for English), name what they asked for "
+        "and say why these fit. Never start with 'Here are'. Never mention filters, genres lists, "
+        "searching, candidates or anything about how you work. "
+        "If fewer than 5 titles genuinely fit, say so plainly in the intro instead of padding the list. "
+        "Rules for picks: use only ids from the list; never invent a title; each reason must point at "
         "something in that candidate's data (genre, episode count, year, format or synopsis); "
-        "no spoilers beyond the given synopsis; write plainly, no marketing voice. "
-        "If nothing fits well, pick the closest titles and say so in intro."
+        "no spoilers beyond the given synopsis."
     )
     user = (
         f"Request: {question}\n\n"
@@ -588,7 +613,7 @@ async def ask(session: AsyncSession, question: str) -> dict:
             "mode": "fallback",
             "provider": None,
             "model": None,
-            "intro": "The assistant is resting, so here are the closest matches from the catalogue.",
+            "intro": "The assistant is resting right now - these are the closest matches in the catalogue.",
             "understood": filters.describe(),
             "widened": widened,
             "applied": applied.describe(),
@@ -618,7 +643,7 @@ async def ask(session: AsyncSession, question: str) -> dict:
             continue
 
         picks = []
-        for item in (answer.get("picks") or [])[:5]:
+        for item in (answer.get("picks") or [])[:6]:
             title = by_id.get(item.get("id"))
             if title is None:  # the model invented an id - drop it, never show it
                 continue
@@ -892,7 +917,7 @@ async def ask_stream(session: AsyncSession, question: str):
             "mode": "fallback",
             "provider": None,
             "model": None,
-            "intro": "The assistant is resting, so here are the closest matches from the catalogue.",
+            "intro": "The assistant is resting right now - these are the closest matches in the catalogue.",
             "understood": filters.describe(),
             "widened": widened,
             "applied": applied.describe(),
@@ -946,7 +971,7 @@ async def ask_stream(session: AsyncSession, question: str):
             continue
 
         picks = []
-        for item in (answer.get("picks") or [])[:5]:
+        for item in (answer.get("picks") or [])[:6]:
             title = by_id.get(item.get("id"))
             if title is None:  # the model invented an id - drop it, never show it
                 continue

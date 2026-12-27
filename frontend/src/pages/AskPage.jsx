@@ -95,13 +95,6 @@ export function AskPage() {
         <section className="ask-answer">
           {answer.intro && <p className="ask-answer__intro">{answer.intro}</p>}
 
-          {answer.understood && (
-            <p className="ask-answer__understood">
-              Read your question as: {answer.understood}
-              {answer.mode === "cache" ? " · answered from cache" : ""}
-            </p>
-          )}
-
           {answer.provider && (
             <p className="ask-answer__understood">
               Answered by {answer.provider} · {answer.model}
@@ -109,9 +102,7 @@ export function AskPage() {
           )}
 
           {answer.widened && answer.applied && (
-            <p className="ask-answer__understood">
-              Nothing matched all of that, so it searched wider: {answer.applied}
-            </p>
+            <p className="ask-answer__understood">Searched wider: {answer.applied}</p>
           )}
 
           {isFallback && answer.note && <p className="ask-answer__note">{answer.note}</p>}
