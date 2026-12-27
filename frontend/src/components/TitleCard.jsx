@@ -30,6 +30,7 @@ export function TitleCard({ item, variant = "poster", rank, onToggleWatchlist, s
           <span className={`card__score card__score--${item.score >= 8 ? "great" : "ok"}`}>
             {item.score ? item.score.toFixed(1) : "NR"}
           </span>
+          {item.free && <span className="card__free">Free</span>}
           {item.progress_percent !== undefined && item.progress_percent !== null && (
             <div className="card__progress">
               <span style={{ width: `${item.progress_percent}%` }} />

@@ -1595,3 +1595,485 @@ button {
     text-align: left;
   }
 }
+
+/* =========================================================================
+   v2 - audit fixes + Japanese-inspired refresh
+   1. theme tokens (leaf default, sumi and ember are alternatives)
+   2. texture, display type, focus and glow
+   3. layout fixes that remove horizontal overflow
+   4. phone layout (<= 720px) rebuilt rather than patched
+   ========================================================================= */
+
+/* 1. themes ------------------------------------------------------------- */
+:root,
+:root[data-theme="leaf"] {
+  --bg: #0b0a09;
+  --bg-deep: #080706;
+  --surface: #16130f;
+  --surface-2: #1d1915;
+  --line: rgba(255, 236, 214, 0.09);
+  --text: #f6f1e8;
+  --muted: #a89c8c;
+  --accent: #ff6a1a;
+  --accent-2: #ffb648;
+  --gold: #ffc861;
+  --green: #4ea87a;
+  --shadow: 0 22px 48px rgba(0, 0, 0, 0.6);
+  --glow: 0 0 0 1px rgba(255, 106, 26, 0.5), 0 8px 30px rgba(255, 106, 26, 0.18);
+}
+
+:root[data-theme="sumi"] {
+  --bg: #0a0b0d;
+  --bg-deep: #070809;
+  --surface: #12151a;
+  --surface-2: #191d24;
+  --line: rgba(220, 232, 255, 0.09);
+  --text: #eef2f7;
+  --muted: #8e99a8;
+  --accent: #e6e9ef;
+  --accent-2: #7fb2ff;
+  --gold: #ffd166;
+  --green: #5ec9a0;
+  --shadow: 0 22px 48px rgba(0, 0, 0, 0.62);
+  --glow: 0 0 0 1px rgba(127, 178, 255, 0.45), 0 8px 30px rgba(127, 178, 255, 0.16);
+}
+
+:root[data-theme="ember"] {
+  --bg: #0d0708;
+  --bg-deep: #090405;
+  --surface: #1a1011;
+  --surface-2: #231516;
+  --line: rgba(255, 210, 200, 0.1);
+  --text: #fbf0ec;
+  --muted: #b79a95;
+  --accent: #ff3b30;
+  --accent-2: #ff9d2f;
+  --gold: #ffcf5c;
+  --green: #57c98f;
+  --shadow: 0 22px 48px rgba(0, 0, 0, 0.65);
+  --glow: 0 0 0 1px rgba(255, 59, 48, 0.5), 0 8px 30px rgba(255, 59, 48, 0.2);
+}
+
+/* 2. texture, display type, focus -------------------------------------- */
+body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(1100px 520px at 12% -10%, rgba(255, 106, 26, 0.09), transparent 70%),
+    radial-gradient(900px 500px at 100% 0%, rgba(255, 182, 72, 0.05), transparent 65%);
+  background-repeat: no-repeat;
+}
+
+/* washi grain: an inline SVG noise, no image files, no network */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+}
+
+.app {
+  position: relative;
+  z-index: 1;
+}
+
+h1,
+h2,
+.hero__title,
+.title-hero__text h1,
+.card__rank,
+.footer strong,
+.nav__brand span {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+}
+
+.nav__brand span,
+.footer strong {
+  letter-spacing: 0.22em;
+}
+
+h2 {
+  font-size: 1.5rem;
+}
+
+/* a brush-stroke rule under section headings */
+.row__head h2::after {
+  content: "";
+  display: block;
+  width: 46px;
+  height: 3px;
+  margin-top: 8px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--accent), transparent);
+}
+
+:where(a, button, input, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.btn--primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #140c06;
+  box-shadow: 0 10px 26px rgba(255, 106, 26, 0.22);
+}
+
+.btn--primary:hover {
+  filter: brightness(1.06);
+  box-shadow: var(--glow);
+}
+
+.btn--glass {
+  background: rgba(255, 236, 214, 0.08);
+  border-color: rgba(255, 236, 214, 0.16);
+}
+
+.pill--live {
+  background: rgba(255, 106, 26, 0.14);
+  color: var(--accent-2);
+  border-color: rgba(255, 106, 26, 0.4);
+}
+
+.score-chip {
+  background: rgba(255, 200, 97, 0.14);
+}
+
+.card__free {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #07130d;
+  background: linear-gradient(135deg, #6ee7a8, #35c07c);
+}
+
+.chip--free {
+  border-color: rgba(110, 231, 168, 0.4);
+  color: #8ef0bd;
+}
+
+.chip--free.chip--active {
+  background: linear-gradient(135deg, #6ee7a8, #35c07c);
+  color: #06120c;
+  border-color: transparent;
+}
+
+.card:hover .card__poster {
+  box-shadow: var(--glow);
+}
+
+/* 3. overflow fixes ------------------------------------------------------ */
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.hero__content {
+  max-width: min(660px, 100%);
+}
+
+.hero__meta {
+  min-width: 0;
+}
+
+.hero__meta > * {
+  min-width: 0;
+}
+
+.title-body,
+.title-main,
+.title-side,
+.panel,
+.watch,
+.thread,
+.cast,
+.grid,
+.rows,
+.row {
+  min-width: 0;
+}
+
+/* provider names were the real cause of the black band: `nowrap` makes the
+   min-content width of the grid column enormous. Let them wrap. */
+.provider__text strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.watch__note {
+  flex: 1 1 100%;
+}
+
+/* 4. phone layout -------------------------------------------------------- */
+@media (max-width: 720px) {
+  .nav {
+    height: 60px;
+    gap: 12px;
+    padding: 0 16px;
+  }
+
+  .nav__links,
+  .nav__search,
+  .nav__region {
+    display: none;
+  }
+
+  .nav__right {
+    margin-left: auto;
+  }
+
+  .hero {
+    min-height: 0;
+    padding-bottom: 18px;
+  }
+
+  .hero__art {
+    background-position: center 18%;
+  }
+
+  .hero__scrim {
+    background: linear-gradient(0deg, var(--bg) 4%, rgba(11, 10, 9, 0.72) 46%, rgba(11, 10, 9, 0.55) 100%);
+  }
+
+  .hero__content {
+    padding: 88px 18px 8px;
+  }
+
+  .hero__eyebrow {
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .hero__title {
+    font-size: clamp(1.9rem, 9vw, 2.5rem);
+    margin-bottom: 10px;
+  }
+
+  .hero__meta {
+    font-size: 0.78rem;
+    gap: 8px 10px;
+    margin-bottom: 12px;
+  }
+
+  .hero__synopsis {
+    font-size: 0.88rem;
+    -webkit-line-clamp: 4;
+    margin-bottom: 16px;
+  }
+
+  .hero__actions {
+    gap: 10px;
+  }
+
+  .hero__actions .btn {
+    flex: 1 1 0;
+    min-height: 48px;
+    padding: 12px 14px;
+    font-size: 0.88rem;
+  }
+
+  .hero__dots {
+    position: static;
+    justify-content: center;
+    padding: 14px 0 0;
+  }
+
+  .genre-strip {
+    margin-top: 6px;
+    padding: 8px 16px 2px;
+    gap: 8px;
+  }
+
+  .chip {
+    padding: 10px 14px;
+    font-size: 0.8rem;
+  }
+
+  .rows {
+    padding: 14px 0 24px;
+  }
+
+  .row__head {
+    padding: 0 16px 8px;
+  }
+
+  .row__head h2 {
+    font-size: 1.22rem;
+  }
+
+  .row__arrows {
+    display: none;
+  }
+
+  .row__track {
+    padding: 4px 16px 18px;
+    gap: 10px;
+  }
+
+  .card,
+  .card--ranked {
+    width: 132px;
+  }
+
+  .card--ranked {
+    width: 176px;
+  }
+
+  .card__rank {
+    font-size: 56px;
+  }
+
+  .card__info {
+    padding: 26px 8px 8px;
+  }
+
+  .card__info-title {
+    font-size: 0.74rem;
+  }
+
+  .title-hero {
+    min-height: 0;
+  }
+
+  .title-hero__inner {
+    padding: 74px 16px 18px;
+  }
+
+  .title-hero__text h1 {
+    font-size: clamp(1.6rem, 7.5vw, 2.1rem);
+  }
+
+  .title-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: 0 16px;
+    margin-top: 8px;
+  }
+
+  .title-side {
+    order: -1;
+  }
+
+  .panel {
+    padding: 16px;
+    border-radius: 12px;
+  }
+
+  .panel h2 {
+    font-size: 1.15rem;
+  }
+
+  .synopsis {
+    font-size: 0.92rem;
+    line-height: 1.65;
+  }
+
+  .watch__head {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .provider {
+    padding: 10px;
+  }
+
+  .provider__icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .thread__list {
+    max-height: none;
+  }
+
+  .comment {
+    padding: 10px;
+  }
+
+  .comment-form textarea {
+    min-height: 54px;
+  }
+
+  .rating__stars {
+    font-size: 1.7rem;
+  }
+
+  .search-page {
+    padding: 84px 16px 40px;
+  }
+
+  .search-page__bar {
+    flex-direction: column;
+  }
+
+  .search-page__bar .btn {
+    min-height: 46px;
+  }
+
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .toasts {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    max-width: none;
+  }
+
+  .modal__card {
+    padding: 20px;
+  }
+
+  .trailer {
+    width: 100%;
+  }
+
+  .footer {
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px 16px 32px;
+  }
+
+  .footer__meta {
+    text-align: left;
+  }
+}
+
+/* v2 mobile corrections after the first pass */
+@media (max-width: 720px) {
+  .home .genre-strip {
+    margin-top: 12px; /* beats the desktop -52px pull-up on specificity */
+    position: relative;
+    z-index: 3;
+  }
+
+  .hero__actions {
+    flex-wrap: nowrap;
+  }
+
+  .hero__actions .btn {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hero__eyebrow {
+    flex-wrap: wrap;
+  }
+}

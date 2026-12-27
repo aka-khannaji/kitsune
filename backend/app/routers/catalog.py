@@ -2,12 +2,12 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import func, or_, select
+from sqlalchemy import exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from ..db import get_session
-from ..models import Comment, Rating, Title, TitleStats, WatchlistItem, WatchProgress
+from ..models import Comment, Rating, Title, TitleStats, WatchOffer, WatchlistItem, WatchProgress
 from ..realtime import manager
 from ..schemas import (
     CharacterOut,
@@ -39,8 +39,21 @@ def media_url(filename: str | None) -> str | None:
     return f"/media/{filename}" if filename else None
 
 
+FREE_TYPES = ("FREE", "ADS")
+
+
+def free_exists():
+    """A title counts as free to watch when it has a legal FREE or ad-supported
+    offer for the region. JustWatch is the source, so nothing here is a mirror."""
+    return exists().where(
+        WatchOffer.title_id == Title.id,
+        WatchOffer.region == "IN",
+        WatchOffer.monetization.in_(FREE_TYPES),
+    )
+
+
 def card(title: Title, stats: TitleStats | None, *, in_watchlist: bool = False,
-         progress: float | None = None) -> TitleCard:
+         progress: float | None = None, is_free: bool = False) -> TitleCard:
     return TitleCard(
         id=title.id,
         slug=title.slug,
@@ -59,6 +72,7 @@ def card(title: Title, stats: TitleStats | None, *, in_watchlist: bool = False,
         comment_count=stats.comment_count if stats else 0,
         in_watchlist=in_watchlist,
         progress_percent=progress,
+        free=is_free,
     )
 
 
@@ -99,6 +113,11 @@ async def home(
     classics = await _titles_by_bucket(session, "classics", 18)
     popular = await _titles_by_bucket(session, "popular", 24)
 
+    free_rows = await session.execute(
+        select(Title).where(free_exists()).order_by(Title.popularity.desc().nullslast()).limit(20)
+    )
+    free_titles = list(free_rows.scalars())
+
     hero_pool = [t for t in popular if t.banner][:6] or popular[:6]
 
     progress_rows: list[tuple[Title, WatchProgress]] = []
@@ -112,7 +131,7 @@ async def home(
         )
         progress_rows = [(t, p) for t, p in res.all()]
 
-    ids = {t.id for t in trending + top + seasonal + classics + popular + hero_pool}
+    ids = {t.id for t in trending + top + seasonal + classics + popular + hero_pool + free_titles}
     ids |= {t.id for t, _ in progress_rows}
     stats = await _stats_map(session, sorted(ids))
 
@@ -147,6 +166,16 @@ async def home(
                 ],
             )
         )
+    if free_titles:
+        rows.append(
+            RowOut(
+                key="free",
+                title="Free to watch now",
+                subtitle="Legal free streams in India - ad-supported, no subscription needed",
+                kind="poster",
+                items=[card(t, stats.get(t.id), in_watchlist=t.id in wl, is_free=True) for t in free_titles],
+            )
+        )
     for row in (
         make_row("trending", "Trending now", trending, "What everyone is bingeing this week"),
         make_row("top", "Top 10 this week", top, "Ranked by community score", kind="ranked"),
@@ -178,6 +207,7 @@ async def home(
 async def search(
     q: str = Query("", max_length=80),
     genre: str | None = None,
+    free: bool = False,
     limit: int = Query(40, ge=1, le=60),
     session: AsyncSession = Depends(get_session),
     user: User | None = Depends(optional_user),
@@ -190,11 +220,18 @@ async def search(
         )
     if genre:
         stmt = stmt.where(Title.genres.contains([genre]))
+    if free:
+        stmt = stmt.where(free_exists())
     stmt = stmt.order_by(Title.popularity.desc().nullslast()).limit(limit)
     titles = list((await session.execute(stmt)).scalars())
     stats = await _stats_map(session, [t.id for t in titles])
     wl = await _watchlist_ids(session, user)
-    return [card(t, stats.get(t.id), in_watchlist=t.id in wl) for t in titles]
+    free_ids = {r[0] for r in (await session.execute(select(WatchOffer.title_id).where(
+        WatchOffer.title_id.in_([t.id for t in titles] or [0]),
+        WatchOffer.region == "IN",
+        WatchOffer.monetization.in_(FREE_TYPES),
+    ))).all()}
+    return [card(t, stats.get(t.id), in_watchlist=t.id in wl, is_free=t.id in free_ids) for t in titles]
 
 
 @router.get("/genres", response_model=list[dict])

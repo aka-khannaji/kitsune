@@ -18,6 +18,7 @@ export function SearchPage({ onNeedAuth }) {
   const [params, setParams] = useSearchParams();
   const query = params.get("q") || "";
   const genre = params.get("genre") || "";
+  const freeOnly = params.get("free") === "1";
   const [text, setText] = useState(query);
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -27,7 +28,7 @@ export function SearchPage({ onNeedAuth }) {
     let cancelled = false;
     setLoading(true);
     const timer = setTimeout(() => {
-      searchTitles(query, genre)
+      searchTitles(query, genre, freeOnly)
         .then((items) => {
           if (!cancelled) setResults(items);
         })
@@ -39,7 +40,7 @@ export function SearchPage({ onNeedAuth }) {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [query, genre]);
+  }, [query, genre, freeOnly]);
 
   function submit(event) {
     event.preventDefault();
@@ -77,7 +78,14 @@ export function SearchPage({ onNeedAuth }) {
             {name}
           </button>
         ))}
-        {genre && (
+        <button
+          type="button"
+          className={freeOnly ? "chip chip--free chip--active" : "chip chip--free"}
+          onClick={() => setParams(freeOnly ? {} : { free: "1" })}
+        >
+          ▶ Free to watch
+        </button>
+        {(genre || freeOnly) && (
           <button type="button" className="chip chip--clear" onClick={() => setParams({})}>
             Clear
           </button>
@@ -85,7 +93,9 @@ export function SearchPage({ onNeedAuth }) {
       </div>
 
       <p className="muted search-page__count">
-        {loading ? "Searching…" : `${results.length} titles${genre ? ` in ${genre}` : ""}${query ? ` for "${query}"` : ""}`}
+        {loading
+          ? "Searching…"
+          : `${results.length} titles${genre ? ` in ${genre}` : ""}${freeOnly ? " free to watch" : ""}${query ? ` for "${query}"` : ""}`}
       </p>
 
       <div className="grid">

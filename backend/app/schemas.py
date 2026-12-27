@@ -91,6 +91,7 @@ class TitleCard(BaseModel):
     comment_count: int
     in_watchlist: bool = False
     progress_percent: float | None = None
+    free: bool = False
 
 
 class RowOut(BaseModel):

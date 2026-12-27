@@ -28,6 +28,25 @@ The live screenshot is two separate browser profiles: the comment was typed by `
 
 **Real-time.** Comments, rating averages and "N watching" are pushed over WebSockets to every tab on the same title.
 
+## Free to watch
+
+The home page leads with **Free to watch now**: titles that have a legal, ad-supported or free offer in the India region right now, with a green **Free** badge on the poster and a `Free to watch` filter on the browse page (`/search?free=1`).
+
+How it is maintained:
+
+- The list is **not hand-curated**. It is a query over the same `watch_offers` rows the where-to-watch block uses: `EXISTS (SELECT 1 FROM watch_offers WHERE title_id = titles.id AND region = 'IN' AND monetization IN ('FREE','ADS'))`. Today that surfaces Amazon MX Player, MX Player, JioHotstar, Zee5 and Prime Video Free with Ads.
+- Availability changes constantly, so the row is only as fresh as the last import. Re-run the importer (`python -m app.importers.tmdb` with a key, or `tools/fetch_seed.py` for the keyless AniList + JustWatch path) and re-seed. Nothing is cached in the frontend.
+- A title with no free or ad-supported offer simply does not appear. No fallback, no mirror, no unofficial source.
+- **Not yet included:** official YouTube channels that stream anime free (Muse Asia, Ani-One Asia, Crunchyroll India). Their catalogue is not in the availability feed we import, so it needs a hand-kept title -> official video map. When that lands it lives in `data/free_youtube.json` (channel, official URL, date checked) and the row merges it with the JustWatch offers. Until then the row only claims what the imported data proves.
+
+## Visual direction
+
+Charcoal, washi grain, serif display type, a brush-stroke rule under each row heading, orange accent and a chakra-style glow on interactive elements - the hidden-leaf feeling without a single licensed asset, name or logo. Three palettes ship; compare them live by adding `?theme=` to any URL:
+
+| `?theme=leaf` (default) | `?theme=sumi` | `?theme=ember` |
+|---|---|---|
+| ![leaf](docs/screenshots/theme-leaf.png) | ![sumi](docs/screenshots/theme-sumi.png) | ![ember](docs/screenshots/theme-ember.png) |
+
 ## Stack
 
 | Layer | Choice | Why |

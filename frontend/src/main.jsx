@@ -10,6 +10,10 @@ import App from "./App";
 import { AuthProvider } from "./hooks/useAuth";
 import "./styles/app.css";
 
+// ?theme=leaf|sumi|ember lets you compare the three visual directions without a rebuild.
+const theme = new URLSearchParams(window.location.search).get("theme");
+if (theme) document.documentElement.dataset.theme = theme;
+
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <BrowserRouter>

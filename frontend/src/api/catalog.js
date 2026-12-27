@@ -12,10 +12,11 @@ export function fetchTitle(slug) {
   return api.get(`/api/catalog/titles/${slug}`);
 }
 
-export function searchTitles(query, genre) {
+export function searchTitles(query, genre, freeOnly) {
   const params = new URLSearchParams();
   if (query) params.set("q", query);
   if (genre) params.set("genre", genre);
+  if (freeOnly) params.set("free", "true");
   params.set("limit", "60");
   return api.get(`/api/catalog/search?${params.toString()}`);
 }
