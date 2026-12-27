@@ -182,7 +182,7 @@ def provider_chain() -> list[Provider]:
                 extra_headers={
                     # OpenRouter asks for these to identify the app; they are not
                     # secrets and they make the usage page readable.
-                    "HTTP-Referer": "https://kitsune-l6v8.onrender.com",
+                    "HTTP-Referer": "https://kitsuneai.onrender.com",
                     "X-Title": "Kitsune",
                 },
             )

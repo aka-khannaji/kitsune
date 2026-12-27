@@ -4,7 +4,7 @@
 # DATABASE_URL when Render asks for it.
 services:
   - type: web
-    name: kitsune
+    name: kitsuneai
     runtime: python
     plan: free
     region: singapore
@@ -23,7 +23,7 @@ services:
       - key: RATE_LIMIT_PER_MINUTE
         value: "120"
       - key: CORS_ORIGINS
-        value: "https://kitsune.onrender.com"
+        value: "https://kitsuneai.onrender.com"
       # Ask Kitsune. Both keys are free-tier accounts, set in the dashboard so
       # they never appear in the repo. OpenRouter is tried first when its key
       # exists; Groq answers if it does not.
