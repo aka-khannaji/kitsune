@@ -24,17 +24,22 @@ export function HeroBanner({ items }) {
 
   return (
     <section className="hero">
-      <div
-        className="hero__art"
-        style={{
-          backgroundImage: active.banner
-            ? `url(${active.banner})`
-            : active.poster
-            ? `url(${active.poster})`
-            : undefined,
-          "--accent": active.accent || "#ff3d5a",
-        }}
-      />
+      {/* An <img> rather than a CSS background: the browser can discover it
+          early, give it fetchpriority="high", and it becomes the Largest
+          Contentful Paint without waiting for layout. */}
+      <div className="hero__art" style={{ "--accent": active.accent || "#ff3d5a" }}>
+        {(active.banner || active.poster) && (
+          <img
+            key={active.banner || active.poster}
+            src={active.banner || active.poster}
+            alt=""
+            width="900"
+            height="506"
+            fetchPriority="high"
+            decoding="async"
+          />
+        )}
+      </div>
       <div className="hero__scrim" />
       <div className="hero__content">
         <p className="hero__eyebrow">

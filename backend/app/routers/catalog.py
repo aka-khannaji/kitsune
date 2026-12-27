@@ -1,11 +1,14 @@
 """Catalogue endpoints: home rows, search, one title with its watch offers."""
 from __future__ import annotations
 
+import pathlib
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from ..config import settings
 from ..db import get_session
 from ..models import Comment, Rating, Title, TitleStats, WatchOffer, WatchlistItem, WatchProgress
 from ..realtime import manager
@@ -35,8 +38,17 @@ GROUP_LABELS = [
 ]
 
 
+# Small WebP variants are written by tools/make_image_variants.py. A card is
+# about 104 CSS pixels wide, so the 420px original is wasted bytes on a phone.
+_ART_DIR = pathlib.Path(settings.media_dir)
+_SMALL_VARIANTS = {file.name for file in _ART_DIR.glob("*-sm.webp")} if _ART_DIR.is_dir() else set()
+
+
 def media_url(filename: str | None) -> str | None:
-    return f"/media/{filename}" if filename else None
+    if not filename:
+        return None
+    small = f"{pathlib.Path(filename).stem}-sm.webp"
+    return f"/media/{small}" if small in _SMALL_VARIANTS else f"/media/{filename}"
 
 
 FREE_TYPES = ("FREE", "ADS")

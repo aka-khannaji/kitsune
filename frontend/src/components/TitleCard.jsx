@@ -23,7 +23,14 @@ export function TitleCard({ item, variant = "poster", rank, onToggleWatchlist, s
       <Link to={`/title/${item.slug}`} className="card__link" aria-label={item.title}>
         <div className="card__poster">
           {item.poster ? (
-            <img src={item.poster} alt="" loading="lazy" />
+            <img
+              src={item.poster}
+              alt=""
+              width="220"
+              height="310"
+              loading="lazy"
+              decoding="async"
+            />
           ) : (
             <div className="card__poster-fallback">{item.title}</div>
           )}

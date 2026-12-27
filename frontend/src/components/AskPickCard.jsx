@@ -9,7 +9,7 @@ export function AskPickCard({ pick }) {
     <article className="ask-pick" style={{ "--accent": pick.score >= 8 ? "#3ddc97" : "#ff8a3d" }}>
       <Link to={`/title/${pick.slug}`} className="ask-pick__poster">
         {pick.poster ? (
-          <img src={pick.poster} alt="" loading="lazy" />
+          <img src={pick.poster} alt="" width="220" height="310" loading="lazy" decoding="async" />
         ) : (
           <span className="ask-pick__fallback">{pick.title}</span>
         )}

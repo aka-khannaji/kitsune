@@ -7,7 +7,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import settings
@@ -44,6 +44,27 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Kitsune API", version="1.0.0", lifespan=lifespan)
+
+
+@app.middleware("http")
+async def cache_headers(request, call_next):
+    """Tell the browser how long each kind of file may be reused.
+
+    Vite puts a content hash in every asset filename, so those never change and
+    can be cached for a year. Media files keep their name when the artwork is
+    replaced, so a week. HTML must not be cached, or a deploy would not reach
+    anyone. Without this header the browser re-checks everything on every visit,
+    which is what PageSpeed reports as "use efficient cache lifetimes".
+    """
+    response = await call_next(request)
+    path = request.url.path
+    if path.startswith("/assets/"):
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    elif path.startswith("/media/"):
+        response.headers["Cache-Control"] = "public, max-age=604800"
+    elif path.endswith("/") or "." not in path.rsplit("/", 1)[-1]:
+        response.headers["Cache-Control"] = "no-cache"
+    return response
 
 app.add_middleware(
     CORSMiddleware,
@@ -84,6 +105,31 @@ DIST = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
 if (DIST / "index.html").exists():
     app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="assets")
 
+    def build_index_html() -> str:
+        """index.html with the stylesheet inlined.
+
+        The built CSS is one 31 KiB file, and as a <link> it blocked the first
+        paint for about 150 ms on a phone (PageSpeed calls it "render-blocking
+        requests"). Inlining removes the request; the JS is a module, which the
+        browser already defers.
+        """
+        html = (DIST / "index.html").read_text()
+        marker = '<link rel="stylesheet"'
+        start = html.find(marker)
+        if start == -1:
+            return html
+        end = html.find(">", start) + 1
+        href_start = html.find('href="', start)
+        href_end = html.find('"', href_start + 6)
+        href = html[href_start + 6 : href_end]
+        css_path = DIST / href.lstrip("/")
+        if not css_path.is_file():
+            return html
+        css = css_path.read_text()
+        return html[:start] + f"<style>{css}</style>" + html[end:]
+
+    INDEX_HTML = build_index_html()
+
     @app.get("/{full_path:path}", include_in_schema=False)
     async def spa(full_path: str):
         """Single-page-app fallback: any non-API path returns index.html so
@@ -91,6 +137,6 @@ if (DIST / "index.html").exists():
         candidate = DIST / full_path
         if full_path and candidate.is_file():
             return FileResponse(candidate)
-        return FileResponse(DIST / "index.html")
+        return HTMLResponse(INDEX_HTML, headers={"Cache-Control": "no-cache"})
 
 
