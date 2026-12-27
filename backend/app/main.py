@@ -5,7 +5,7 @@ import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
@@ -74,6 +74,37 @@ app.add_middleware(
     allow_headers=["*"],
     expose_headers=["Retry-After"],
 )
+
+class LeadsPreflight:
+    """Answer the browser's CORS preflight for the public lead form.
+
+    The app-wide CORSMiddleware only allows the site's own origin, and it
+    answers a preflight itself - with a 400 when the origin is not on its list,
+    before any route runs. That is exactly what broke the landing page's POST.
+    This middleware is added after it, so it sits in front of it and answers
+    OPTIONS /leads directly, whatever origin the form is served from.
+    """
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope["method"] == "OPTIONS" and scope["path"].rstrip("/") == "/leads":
+            headers = [
+                (b"access-control-allow-origin", b"*"),
+                (b"access-control-allow-methods", b"POST, OPTIONS"),
+                (b"access-control-allow-headers", b"Content-Type"),
+                (b"access-control-max-age", b"86400"),
+                (b"vary", b"Origin"),
+                (b"content-length", b"0"),
+            ]
+            await send({"type": "http.response.start", "status": 204, "headers": headers})
+            await send({"type": "http.response.body", "body": b""})
+            return
+        await self.app(scope, receive, send)
+
+
+app.add_middleware(LeadsPreflight)
 
 app.include_router(auth.router)
 app.include_router(catalog.router)
