@@ -88,7 +88,7 @@ export function AskPage() {
             </p>
           )}
 
-          {answer.mode === "model" && answer.provider && (
+          {answer.provider && (
             <p className="ask-answer__understood">
               Answered by {answer.provider} · {answer.model}
             </p>
