@@ -37,11 +37,17 @@
       }
       .shell-word { font-size: 17px; font-weight: 700; letter-spacing: 0.02em; }
       .shell-word span { color: #ff2f56; }
+      /* The hero is the largest thing on screen, so it decides LCP. A tiny
+         gradient ships inside this HTML as a data URI, which means the biggest
+         element paints with zero network cost; the real artwork swaps in later. */
       .shell-hero {
         margin: 12px 16px 0;
         height: 190px;
         border-radius: 16px;
-        background: #14141c;
+        background-color: #14141c;
+        background-image: url("data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABIMDRANCxIQDhAUExIVGywdGxgYGzYnKSAsQDlEQz85Pj1HUGZXR0thTT0+WXlaYWltcnNyRVV9hnxvhWZwcm7/2wBDARMUFBsXGzQdHTRuST5Jbm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm7/wAARCAAWACQDASIAAhEBAxEB/8QAGgABAAMAAwAAAAAAAAAAAAAAAAECBAMFBv/EABwQAAIBBQEAAAAAAAAAAAAAAAABAgMREyExUf/EABcBAAMBAAAAAAAAAAAAAAAAAAABAgP/xAAZEQEBAQEBAQAAAAAAAAAAAAAAARECAxL/2gAMAwEAAhEDEQA/APGJNk45eHPQUW9m7HSx31cm9Y258/qOpaaINNdRT0ZipdZ9TKAAaUxk1wvmlboAsVLVZSb6VAGkAAB//9k=");
+        background-size: cover;
+        background-position: center;
       }
       .shell-row { padding: 18px 16px 0; }
       .shell-row h2 { margin: 0 0 10px; font-size: 15px; font-weight: 600; color: #cfc9bd; }
