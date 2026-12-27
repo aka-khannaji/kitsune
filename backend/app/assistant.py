@@ -30,6 +30,7 @@ from datetime import datetime, timedelta, timezone
 
 import httpx
 from sqlalchemy import func, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .config import settings
@@ -549,6 +550,21 @@ async def call_model(provider: Provider, messages: list[dict]) -> tuple[dict, di
 CACHE_VERSION = "v3"
 
 
+async def _commit_answer(session: AsyncSession) -> None:
+    """Commit the stored answer, tolerating a row that is already there.
+
+    Two tabs can ask the same question at the same moment; the second insert
+    then breaks the unique index on the question hash. The answer has already
+    been streamed by then, so the right move is to keep the earlier row and move
+    on rather than return a 500 to a viewer who is reading the reply.
+    """
+    try:
+        await _commit_answer(session)
+    except IntegrityError:
+        await session.rollback()
+        print("[ask] answer row already stored; kept the earlier one", flush=True)
+
+
 def _hash(question: str) -> str:
     normalised = " ".join(question.lower().split())
     return hashlib.sha256(f"{CACHE_VERSION}|{normalised}".encode("utf-8")).hexdigest()
@@ -719,7 +735,7 @@ async def ask(session: AsyncSession, question: str) -> dict:
                 latency_ms=int((time.monotonic() - started) * 1000),
             )
         )
-        await session.commit()
+        await _commit_answer(session)
         return result
 
     return fallback(failure or "The AI providers are busy right now.")
@@ -1394,7 +1410,7 @@ async def ask_stream(session: AsyncSession, question: str):
                     latency_ms=int((time.monotonic() - started) * 1000),
                 )
             )
-            await session.commit()
+            await _commit_answer(session)
             yield {"type": "done", "answer": payload}
             return
 
@@ -1499,7 +1515,7 @@ async def ask_stream(session: AsyncSession, question: str):
                 latency_ms=int((time.monotonic() - started) * 1000),
             )
         )
-        await session.commit()
+        await _commit_answer(session)
         yield {"type": "done", "answer": result_payload}
         return
 

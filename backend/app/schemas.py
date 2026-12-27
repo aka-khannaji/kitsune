@@ -197,6 +197,15 @@ class AskIn(BaseModel):
     query: str = Field(min_length=3, max_length=200)
     session_id: str = Field(min_length=8, max_length=64)
 
+    @field_validator("query")
+    @classmethod
+    def not_only_space(cls, value: str) -> str:
+        """Spaces and punctuation alone are not a question - reject them here."""
+        cleaned = " ".join(value.split())
+        if len(cleaned) < 3:
+            raise ValueError("query needs at least 3 letters or digits")
+        return cleaned
+
 
 class AskPickOut(BaseModel):
     id: int
