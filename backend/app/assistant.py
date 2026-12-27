@@ -439,22 +439,7 @@ def read_json_reply(text: str) -> dict:
     return json.loads(cleaned[start_brace : end_brace + 1])
 
 
-async def call_model(provider: Provider, messages: list[dict]) -> tuple[dict, dict]:
-    """One call to an OpenAI-compatible chat endpoint.
-
-    Returns (parsed_json, usage). Raises on any problem - the caller decides
-    whether to try the next provider or fall back to catalogue-only results.
-    `reasoning_effort: low` keeps thinking short because this is a picking task,
-    not a maths problem.
-    """
-    payload = {
-        "model": provider.model,
-        "messages": messages,
-        "response_format": {"type": "json_object"},
-        "reasoning_effort": "low",
-        "temperature": 0.4,
-        "max_completion_tokens": 700,
-    }
+async def _post_chat(provider: Provider, payload: dict) -> dict:
     headers = {
         "Authorization": f"Bearer {provider.api_key}",
         "Content-Type": "application/json",
@@ -467,11 +452,44 @@ async def call_model(provider: Provider, messages: list[dict]) -> tuple[dict, di
     if response.status_code != 200:
         # 429 is the free route saying "not now"; 402 means it wants credit.
         raise RuntimeError(f"{provider.name} returned {response.status_code}")
-    body = response.json()
-    content = body["choices"][0]["message"]["content"]
-    if isinstance(content, list):  # some providers return content parts
-        content = "".join(part.get("text", "") for part in content if isinstance(part, dict))
-    return read_json_reply(content), body.get("usage", {})
+    return response.json()
+
+
+async def call_model(provider: Provider, messages: list[dict]) -> tuple[dict, dict]:
+    """One call to an OpenAI-compatible chat endpoint.
+
+    Two attempts on purpose. The first asks for JSON mode and short reasoning,
+    which is what we want. A free router may hand the request to a model that
+    does not support either parameter and reject it, so the second attempt drops
+    both and relies on `read_json_reply` to find the JSON in whatever comes back.
+    Returns (parsed_json, usage); raises if both attempts fail.
+    """
+    base = {
+        "model": provider.model,
+        "messages": messages,
+        "temperature": 0.4,
+        "max_completion_tokens": 700,
+    }
+    strict = {
+        **base,
+        "response_format": {"type": "json_object"},
+        "reasoning_effort": "low",
+    }
+    try:
+        body = await _post_chat(provider, strict)
+        content = body["choices"][0]["message"]["content"]
+        if isinstance(content, list):  # some providers return content parts
+            content = "".join(part.get("text", "") for part in content if isinstance(part, dict))
+        return read_json_reply(content), body.get("usage", {})
+    except Exception as first_error:
+        body = await _post_chat(provider, base)
+        content = body["choices"][0]["message"]["content"]
+        if isinstance(content, list):
+            content = "".join(part.get("text", "") for part in content if isinstance(part, dict))
+        try:
+            return read_json_reply(content), body.get("usage", {})
+        except Exception:
+            raise first_error
 
 
 def _hash(question: str) -> str:
