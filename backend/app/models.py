@@ -68,6 +68,11 @@ class Title(Base):
     popularity: Mapped[int | None] = mapped_column(Integer)
     trailer: Mapped[dict | None] = mapped_column(JSONB)
     buckets: Mapped[list[str]] = mapped_column(ARRAY(String(24)), default=list)
+    # AniList has no demographic field, so these are read off its tags; see
+    # app/taxonomy.py. Empty means the title carries no demographic tag, which
+    # is honest rather than a missing value we filled in ourselves.
+    demographics: Mapped[list[str]] = mapped_column(ARRAY(String(20)), default=list)
+    tags: Mapped[list[str]] = mapped_column(ARRAY(String(40)), default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     characters: Mapped[list["TitleCharacter"]] = relationship(

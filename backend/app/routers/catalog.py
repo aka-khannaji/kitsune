@@ -13,8 +13,11 @@ from ..db import get_session
 from ..models import Comment, Rating, Title, TitleStats, WatchOffer, WatchlistItem, WatchProgress
 from ..realtime import manager
 from ..schemas import (
+    BrowseOut,
     CharacterOut,
     CommentOut,
+    FacetGroup,
+    FacetValue,
     HomeOut,
     OfferOut,
     ProviderGroup,
@@ -25,6 +28,13 @@ from ..schemas import (
     WatchBlock,
 )
 from ..security import optional_user
+from ..taxonomy import (
+    DEMOGRAPHIC_TAGS,
+    FORMAT_GROUPS,
+    GENRE_ORDER,
+    STORY_TAGS,
+    format_matches,
+)
 from ..models import User
 
 router = APIRouter(prefix="/api/catalog", tags=["catalog"])
@@ -244,6 +254,178 @@ async def search(
         WatchOffer.monetization.in_(FREE_TYPES),
     ))).all()}
     return [card(t, stats.get(t.id), in_watchlist=t.id in wl, is_free=t.id in free_ids) for t in titles]
+
+
+@router.get("/browse", response_model=BrowseOut)
+async def browse(
+    format: str | None = None,
+    demographic: str | None = None,
+    genre: str | None = None,
+    story: str | None = None,
+    free: bool = False,
+    sort: str = Query("popularity", pattern="^(popularity|score|newest)$"),
+    limit: int = Query(60, ge=1, le=120),
+    session: AsyncSession = Depends(get_session),
+    user: User | None = Depends(optional_user),
+):
+    """Faceted browse: format, demographic, genre and story type, combined.
+
+    Each facet group is counted with every *other* active filter applied, which
+    is what makes the number next to a chip mean "how many you would see if you
+    picked this one". The catalogue is a few dozen titles, so the counts are
+    done in Python from one small read; a catalogue in the thousands would move
+    the counting into SQL.
+    """
+    rows = (
+        await session.execute(
+            select(
+                Title.id,
+                Title.format,
+                Title.genres,
+                Title.demographics,
+                Title.tags,
+                Title.popularity,
+                Title.score,
+                Title.year,
+            )
+        )
+    ).all()
+
+    free_ids: set[int] = set()
+    if free:
+        free_ids = {
+            row[0]
+            for row in (
+                await session.execute(
+                    select(WatchOffer.title_id).where(
+                        WatchOffer.region == "IN", WatchOffer.monetization.in_(FREE_TYPES)
+                    )
+                )
+            ).all()
+        }
+
+    wanted = {
+        "format": format or "",
+        "demographic": demographic or "",
+        "genre": genre or "",
+        "story": story or "",
+    }
+
+    def matches(row, skip: str | None = None) -> bool:
+        if wanted["format"] and skip != "format" and not format_matches(row.format, wanted["format"]):
+            return False
+        if wanted["demographic"] and skip != "demographic" and wanted["demographic"] not in (row.demographics or []):
+            return False
+        if wanted["genre"] and skip != "genre" and wanted["genre"] not in (row.genres or []):
+            return False
+        if wanted["story"] and skip != "story" and wanted["story"] not in (row.tags or []):
+            return False
+        if free and row.id not in free_ids:
+            return False
+        return True
+
+    groups: list[FacetGroup] = []
+
+    # Format: the entry points. Only formats the catalogue actually has.
+    format_counts: dict[str, int] = {}
+    for key, label, values in FORMAT_GROUPS:
+        count = sum(1 for row in rows if (row.format or "") in values and matches(row, "format"))
+        if count:
+            format_counts[key] = count
+    groups.append(
+        FacetGroup(
+            key="format",
+            label="Format",
+            values=[
+                FacetValue(value=key, label=label, count=format_counts[key])
+                for key, label, _ in FORMAT_GROUPS
+                if key in format_counts
+            ],
+        )
+    )
+
+    # Demographic: read off AniList tags, so some titles carry none. That gap is
+    # reported rather than hidden.
+    demographic_counts = {
+        name: sum(1 for row in rows if name in (row.demographics or []) and matches(row, "demographic"))
+        for name in DEMOGRAPHIC_TAGS
+    }
+    groups.append(
+        FacetGroup(
+            key="demographic",
+            label="Audience",
+            values=[
+                FacetValue(value=name, label=name, count=count)
+                for name, count in demographic_counts.items()
+                if count
+            ],
+            untagged=sum(
+                1 for row in rows if not (row.demographics or []) and matches(row, "demographic")
+            ),
+        )
+    )
+
+    # Genre: a real AniList field, ordered the way the site has always shown it.
+    genre_counts: dict[str, int] = {}
+    for row in rows:
+        if not matches(row, "genre"):
+            continue
+        for name in row.genres or []:
+            genre_counts[name] = genre_counts.get(name, 0) + 1
+    ordered = [name for name in GENRE_ORDER if name in genre_counts]
+    ordered += sorted(name for name in genre_counts if name not in GENRE_ORDER)
+    groups.append(
+        FacetGroup(
+            key="genre",
+            label="Genre",
+            values=[FacetValue(value=name, label=name, count=genre_counts[name]) for name in ordered],
+        )
+    )
+
+    # Story type: a curated slice of the same tags (isekai, harem, school...).
+    story_counts = {
+        name: sum(1 for row in rows if name in (row.tags or []) and matches(row, "story"))
+        for name in STORY_TAGS
+    }
+    groups.append(
+        FacetGroup(
+            key="story",
+            label="Story type",
+            values=[
+                FacetValue(value=name, label=name, count=count)
+                for name, count in story_counts.items()
+                if count
+            ],
+        )
+    )
+
+    picked = [row for row in rows if matches(row)]
+    if sort == "score":
+        picked.sort(key=lambda row: (float(row.score or 0), row.popularity or 0), reverse=True)
+    elif sort == "newest":
+        picked.sort(key=lambda row: (row.year or 0, row.popularity or 0), reverse=True)
+    else:
+        picked.sort(key=lambda row: row.popularity or 0, reverse=True)
+    picked = picked[:limit]
+
+    ids = [row.id for row in picked]
+    titles = {t.id: t for t in (await session.execute(select(Title).where(Title.id.in_(ids or [0])))).scalars()}
+    stats = await _stats_map(session, ids)
+    watchlist = await _watchlist_ids(session, user)
+    return BrowseOut(
+        total=len([row for row in rows if matches(row)]),
+        items=[
+            card(
+                titles[row.id],
+                stats.get(row.id),
+                in_watchlist=row.id in watchlist,
+                is_free=row.id in free_ids if free else False,
+            )
+            for row in picked
+            if row.id in titles
+        ],
+        groups=groups,
+    )
 
 
 @router.get("/genres", response_model=list[dict])

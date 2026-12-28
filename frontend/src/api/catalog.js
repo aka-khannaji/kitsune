@@ -12,6 +12,19 @@ export function fetchTitle(slug) {
   return api.get(`/api/catalog/titles/${slug}`);
 }
 
+export function browseTitles({ format, demographic, genre, story, sort } = {}) {
+  const params = new URLSearchParams();
+  if (format) params.set("format", format);
+  if (demographic) params.set("demographic", demographic);
+  if (genre) params.set("genre", genre);
+  if (story) params.set("story", story);
+  if (sort && sort !== "popularity") params.set("sort", sort);
+  const query = params.toString();
+  return fetch(`${API_BASE}/api/catalog/browse${query ? `?${query}` : ""}`).then((response) =>
+    response.json()
+  );
+}
+
 export function searchTitles(query, genre, freeOnly) {
   const params = new URLSearchParams();
   if (query) params.set("q", query);

@@ -94,6 +94,27 @@ class TitleCard(BaseModel):
     free: bool = False
 
 
+class FacetValue(BaseModel):
+    value: str
+    label: str
+    count: int
+
+
+class FacetGroup(BaseModel):
+    key: str          # format | demographic | genre | story
+    label: str
+    values: list[FacetValue]
+    # titles in the catalogue that carry no value for this axis at all. Only
+    # the demographic axis has this problem: AniList tags are optional.
+    untagged: int = 0
+
+
+class BrowseOut(BaseModel):
+    total: int
+    items: list[TitleCard]
+    groups: list[FacetGroup]
+
+
 class RowOut(BaseModel):
     key: str
     title: str

@@ -15,6 +15,7 @@ import { LiveActivity } from "./components/LiveActivity";
 import { AuthPanel } from "./components/AuthPanel";
 import { HomePage } from "./pages/HomePage";
 import { TitlePage } from "./pages/TitlePage";
+import { BrowsePage } from "./pages/BrowsePage";
 import { SearchPage } from "./pages/SearchPage";
 import { MyListPage } from "./pages/MyListPage";
 import { AskPage } from "./pages/AskPage";
@@ -33,6 +34,7 @@ function App() {
       <Routes>
         <Route path="/" element={<HomePage onNeedAuth={onNeedAuth} />} />
         <Route path="/title/:slug" element={<TitlePage onNeedAuth={onNeedAuth} />} />
+        <Route path="/browse" element={<BrowsePage onNeedAuth={onNeedAuth} />} />
         <Route path="/search" element={<SearchPage onNeedAuth={onNeedAuth} />} />
         <Route path="/my-list" element={<MyListPage onNeedAuth={onNeedAuth} />} />
         <Route path="/ask" element={<AskPage />} />

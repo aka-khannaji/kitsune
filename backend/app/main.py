@@ -22,6 +22,11 @@ async def lifespan(app: FastAPI):
     # A production deploy would use migrations; see README.
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        # create_all only creates missing tables, so columns added to the model
+        # later need saying out loud on a database that already has rows.
+        from .taxonomy_sync import add_columns
+
+        await add_columns(conn)
 
     # On a fresh deploy the database is empty. AUTO_SEED=1 fills it once, so a
     # new environment comes up with the catalogue instead of a blank page.
@@ -38,6 +43,18 @@ async def lifespan(app: FastAPI):
 
             await seed(keep=True)
             print("auto-seeded an empty database", flush=True)
+
+    # Browse reads tags and demographics. A database seeded before those columns
+    # existed gets them filled from AniList once; every later boot costs one
+    # count query and nothing else. A failure here must not stop the app.
+    try:
+        from .taxonomy_sync import backfill
+
+        filled = await backfill()
+        if filled:
+            print(f"taxonomy: filled tags and demographics for {filled} titles", flush=True)
+    except Exception as exc:
+        print(f"taxonomy backfill skipped: {type(exc).__name__}: {exc}", flush=True)
 
     yield
     await engine.dispose()
