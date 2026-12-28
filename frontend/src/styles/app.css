@@ -4106,3 +4106,28 @@ select {
   font-size: 1.6rem;
   margin-bottom: 4px;
 }
+
+/* An empty search used to be a dead end: a count of zero and nothing to tap. */
+.search-empty {
+  padding: 18px 16px 26px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.search-empty p {
+  margin-bottom: 8px;
+}
+
+.search-empty__genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 18px;
+}
+
+.search-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

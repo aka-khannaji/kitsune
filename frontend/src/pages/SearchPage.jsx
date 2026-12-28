@@ -7,7 +7,7 @@
 //                      do not fire a request per keystroke
 import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { searchTitles } from "../api/catalog";
 import { TitleCard } from "../components/TitleCard";
 import { useAuth } from "../hooks/useAuth";
@@ -49,6 +49,12 @@ export function SearchPage({ onNeedAuth }) {
   function submit(event) {
     event.preventDefault();
     withViewTransition(() => setParams(text.trim() ? { q: text.trim() } : {}));
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }
+
+  function clearSearch() {
+    setText("");
+    withViewTransition(() => setParams({}));
     window.scrollTo({ top: 0, behavior: "auto" });
   }
 
@@ -110,11 +116,40 @@ export function SearchPage({ onNeedAuth }) {
         </p>
       </header>
 
-      <div className="grid">
-        {results.map((item) => (
-          <TitleCard key={item.id} item={item} onToggleWatchlist={toggleWatchlist} signedIn={Boolean(user)} />
-        ))}
-      </div>
+      {!loading && results.length === 0 ? (
+        <div className="search-empty">
+          <p>Try a different spelling, or start from a genre instead:</p>
+          <div className="search-empty__genres">
+            {["Action", "Comedy", "Drama", "Fantasy", "Romance", "Sci-Fi"].map((name) => (
+              <button
+                key={name}
+                type="button"
+                className="chip"
+                onClick={() => {
+                  setText("");
+                  withViewTransition(() => setParams({ genre: name }));
+                }}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+          <div className="search-empty__actions">
+            <button type="button" className="btn btn--primary" onClick={clearSearch}>
+              Clear the search
+            </button>
+            <Link to="/browse" className="btn btn--glass">
+              Browse everything
+            </Link>
+          </div>
+        </div>
+      ) : (
+        <div className="grid">
+          {results.map((item) => (
+            <TitleCard key={item.id} item={item} onToggleWatchlist={toggleWatchlist} signedIn={Boolean(user)} />
+          ))}
+        </div>
+      )}
     </main>
   );
 }
