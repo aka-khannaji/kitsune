@@ -4209,3 +4209,228 @@ select {
   text-transform: uppercase;
   vertical-align: 1px;
 }
+
+/* 29. Ask: welcome state, section headings, reason rows, citations --------
+   The empty page was an input and a row of chips. It is now a greeting with
+   the time of day, three suggestion rows, and a "More ideas" expander; the
+   input sits at the bottom of the first screen. */
+
+.ask-page--welcome {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - var(--header-h) - 76px);
+}
+
+.ask-welcome {
+  margin: 8px 0 22px;
+  text-align: center;
+}
+
+.ask-welcome__mark {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+
+.ask-welcome__mark svg {
+  width: 100%;
+  height: 100%;
+}
+
+.ask-welcome__greeting {
+  font-size: clamp(1.5rem, 5vw, 2.1rem);
+  letter-spacing: -0.02em;
+  margin-bottom: 8px;
+}
+
+.ask-welcome__positioning {
+  color: var(--muted);
+  font-size: 0.92rem;
+  max-width: 52ch;
+  margin: 0 auto;
+}
+
+.ask-suggest {
+  margin-bottom: 10px;
+}
+
+.ask-suggest__list {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.ask-suggest__list li {
+  animation: ask-suggest-in 320ms ease both;
+  animation-delay: var(--enter-delay, 0ms);
+}
+
+@keyframes ask-suggest-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.ask-suggest__row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.ask-suggest__row:hover,
+.ask-suggest__row:focus-visible {
+  border-color: rgba(255, 138, 61, 0.5);
+  background: rgba(255, 138, 61, 0.07);
+}
+
+.ask-suggest__icon {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, rgba(255, 138, 61, 0.9), rgba(255, 61, 90, 0.7));
+  opacity: 0.85;
+}
+
+.ask-suggest__icon--film {
+  border-radius: 3px;
+}
+
+.ask-suggest__icon--moon {
+  border-radius: 50% 50% 50% 0;
+}
+
+.ask-suggest__icon--leaf {
+  border-radius: 0 60% 0 60%;
+}
+
+.ask-suggest__icon--spark {
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(74, 217, 196, 0.9), rgba(255, 138, 61, 0.7));
+}
+
+.ask-suggest__icon--globe {
+  border-radius: 50%;
+}
+
+.ask-suggest__more {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.86rem;
+  padding: 10px 2px;
+  min-height: 44px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ask-page--welcome .ask-page__form {
+  margin-top: auto;
+  margin-bottom: 14px;
+}
+
+/* Section headings inside an answer */
+.ask-answer__section {
+  margin-top: 18px;
+}
+
+.ask-answer__section-title {
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  margin: 0 0 10px;
+  color: var(--text);
+}
+
+/* Card: poster and facts on top, the reason across the full row under them. */
+.ask-pick__top {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.ask-pick__reason {
+  margin: 10px 0 8px;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: #d7dae2;
+}
+
+.ask-pick__stream {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+/* A citation chip: where this line's facts came from. */
+.ask-cite {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--accent-2);
+  font-size: 0.68rem;
+  letter-spacing: 0.02em;
+  vertical-align: 1px;
+  cursor: help;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ask-suggest__list li {
+    animation: none;
+  }
+}
+
+/* Order in the welcome state: greeting, suggestions, then the input at the
+   bottom of the first screen. The old hint line would repeat the positioning
+   line, so it stays out of this state. */
+.ask-page--welcome .ask-welcome {
+  order: 1;
+}
+
+.ask-page--welcome .ask-suggest {
+  order: 2;
+}
+
+.ask-page--welcome .ask-page__form {
+  order: 3;
+}
+
+.ask-page--welcome .ask-page__hint {
+  display: none;
+}
+
+.ask-page--welcome .ask-page__offline {
+  order: 0;
+}
+
+/* The card was a two-column flex row. With the reason moved under the poster
+   it becomes a block: a top row (poster + facts) and then full-width lines. */
+.ask-pick {
+  display: block;
+}
+
+.ask-pick__top {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
