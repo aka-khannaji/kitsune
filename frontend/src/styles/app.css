@@ -4301,11 +4301,15 @@ select {
 
 .ask-suggest__icon {
   flex: 0 0 auto;
-  width: 18px;
-  height: 18px;
-  border-radius: 6px;
-  background: linear-gradient(135deg, rgba(255, 138, 61, 0.9), rgba(255, 61, 90, 0.7));
-  opacity: 0.85;
+  width: 20px;
+  height: 20px;
+  color: var(--accent-2);
+}
+
+.ask-suggest__icon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .ask-suggest__icon--film {
@@ -4433,4 +4437,20 @@ select {
   display: flex;
   gap: 14px;
   align-items: flex-start;
+}
+
+/* The facts-line citation sits at the end of the line, behind a middot, so it
+   cannot be read as part of "Free to watch". */
+.ask-cite--facts {
+  margin-left: 6px;
+}
+
+.ask-cite__sep {
+  margin-right: 2px;
+  color: var(--muted);
+}
+
+/* One chip on the streaming line: the service plus how many others. */
+.ask-pick__stream {
+  margin-top: 6px;
 }

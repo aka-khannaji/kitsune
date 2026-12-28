@@ -1146,7 +1146,8 @@ def build_answer_messages(question: str, results: list[dict], filters: Filters, 
         "You are Kitsune, a recommendation assistant inside an anime streaming site. "
         "You already searched the AniList database; the results are in the conversation. "
         "Reply with JSON only, no markdown, shaped exactly like: "
-        '{"intro": "line one\\nline two\\n...", "picks": [{"id": 1, "reason": "max 25 words"}]} '
+        '{"intro": "line one\\nline two\\n...", "picks": [{"id": 1, "reason": "max 25 words"}], '
+        '"sections": [{"title": "max 4 words", "ids": [1, 2]}]} '
         "The intro is what the viewer reads while the answer streams, so it is written as 5 to 9 short "
         "lines separated by newlines, one sentence per line, no bullets, no headings, no repeating an "
         "idea twice. Write it the way a friend would text. " + language_hint(question) + " Order: "
@@ -1159,6 +1160,10 @@ def build_answer_messages(question: str, results: list[dict], filters: Filters, 
         "(5) one short closing line that offers a way to narrow it or asks a follow-up. "
         "Never start with 'Here are'. Never mention searching, tools, candidates, filters or how you work. "
         "Write at least 5 lines; if a line has nothing to say, the closing line becomes a short question. "
+        "Group the picks into two or three sections, the way a person would lay them out on a page: each "
+        "section needs a short heading of at most four words naming what those titles share (a mood, a "
+        "genre pairing, a length), and every pick id must appear in exactly one section. Never make a "
+        "section of one title; if a title fits nowhere, put it in the nearest section. "
         "Choose 6 titles from the results, and never fewer than 5 unless the results hold fewer good "
         "matches. Fit comes before score: a title matching only one thing they asked for loses to a "
         "slightly lower-scored one matching two. Never pick two entries from the same franchise (no two "
@@ -1305,6 +1310,29 @@ async def _attach_catalogue_links(session: AsyncSession, picks: list[dict]) -> N
         else:
             pick["slug"] = ""
             pick["in_catalogue"] = False
+
+
+def clean_sections(raw, valid_ids: set[int]) -> list[dict]:
+    """The model's section headings, kept only where they point at real picks.
+
+    A heading is a presentation detail, so anything malformed is dropped rather
+    than repaired: the browser falls back to grouping by shared genre, which is
+    why a bad sections field costs nothing.
+    """
+    if not isinstance(raw, list):
+        return []
+    sections: list[dict] = []
+    seen: set[int] = set()
+    for entry in raw[:3]:
+        if not isinstance(entry, dict):
+            continue
+        title = str(entry.get("title") or "").strip()[:60]
+        ids = [value for value in (entry.get("ids") or []) if isinstance(value, int) and value in valid_ids]
+        ids = [value for value in ids if value not in seen]
+        if title and ids:
+            seen.update(ids)
+            sections.append({"title": title, "ids": ids})
+    return sections
 
 
 def pick_from_result(item: dict, reason: str) -> dict:
@@ -1801,6 +1829,7 @@ async def ask_stream(session: AsyncSession, question: str, user=None):
             "widened": widened,
             "applied": applied.describe(),
             "picks": picks,
+            "sections": clean_sections(answer.get("sections"), {pick["id"] for pick in picks}),
             "note": None,
             "remaining": max(0, remaining - 1),
         }

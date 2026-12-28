@@ -47,18 +47,20 @@ export function AskPickCard({ pick, index = 0 }) {
             {pick.year || "—"} · {pick.episodes ? `${pick.episodes} ep` : pick.format || "Series"}
             {pick.score ? ` · ${pick.score.toFixed(1)} ★` : ""}
             {pick.free ? " · Free to watch" : ""}
-            {/* Citation: this row's facts come from AniList. */}
-            <span className="ask-cite" title="Year, episode count and score from AniList">
-              AniList
+            {/* Citation: the facts on this line come from AniList. Separated by
+                a middot so it reads as a source, not as part of the sentence. */}
+            <span className="ask-cite ask-cite--facts" title="Year, episode count and score from AniList">
+              <span className="ask-cite__sep" aria-hidden="true">·</span> AniList
             </span>
             {isExternal(href) ? <span className="ask-pick__offsite">opens on AniList</span> : null}
           </p>
           {providers.length > 0 && (
             <p className="ask-pick__stream">
-              Streaming: {providers.slice(0, 3).join(" · ")}
-              {/* Citation: where the streaming availability came from. */}
+              {/* One source chip, not a list plus a chip that repeats its first
+                  item: the chip names the service and counts the rest. */}
               <span className="ask-cite" title="Streaming availability from JustWatch">
                 {firstProvider}
+                {providers.length > 1 ? ` +${providers.length - 1}` : ""}
               </span>
             </p>
           )}

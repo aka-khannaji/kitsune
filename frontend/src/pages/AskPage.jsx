@@ -30,13 +30,23 @@ function proseBlocks(text) {
 // Six anime-shaped suggestions. Three are shown; "More ideas" reveals the rest.
 // They are not personalised: the visitors are strangers.
 const SUGGESTIONS = [
-  { icon: "compass", text: "Something like One Piece but shorter" },
-  { icon: "film", text: "A film for tonight, under two hours" },
+  { icon: "mask", text: "Something like One Piece but shorter" },
+  { icon: "clock", text: "A film for tonight, under two hours" },
   { icon: "moon", text: "Dark psychological, under 25 episodes" },
   { icon: "leaf", text: "A cosy slice of life to relax to" },
-  { icon: "spark", text: "A 2020s romance that is not a harem" },
+  { icon: "flame", text: "A 2020s romance that is not a harem" },
   { icon: "globe", text: "Best free to watch anime in India" },
 ];
+
+// Real glyphs, drawn inline: 24x24 paths, no icon font, no request.
+const SUGGESTION_ICONS = {
+  mask: <path d="M3.5 5.5h17v5.5a8.5 8.5 0 0 1-17 0zM8 9.5h.01M16 9.5h.01" />,
+  clock: <path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4.5l3 1.8" />,
+  moon: <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />,
+  leaf: <path d="M5 19c0-8 5-13 14-13 0 9-5 13-14 13zM5 19c3-4 6-6.5 10-8" />,
+  flame: <path d="M12 3c4 4.5 6 7 6 10a6 6 0 0 1-12 0c0-2 1-3.5 3-5.5 0 2 .5 3 1.5 3.5C11 9 11.5 6.5 12 3z" />,
+  globe: <path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM4 12h16M12 4c2.5 2.5 3.5 5 3.5 8s-1 5.5-3.5 8c-2.5-2.5-3.5-5-3.5-8s1-5.5 3.5-8z" />,
+};
 
 // The greeting carries the time of day, so a 1am visitor is not told good
 // morning. The name comes from the session and is never invented.
@@ -190,7 +200,11 @@ export function AskPage() {
             {SUGGESTIONS.slice(0, 3).map((item, index) => (
               <li key={item.text} style={{ "--enter-delay": `${index * 60}ms` }}>
                 <button type="button" className="ask-suggest__row" onClick={() => pickExample(item.text)}>
-                  <span className={`ask-suggest__icon ask-suggest__icon--${item.icon}`} aria-hidden="true" />
+                  <span className="ask-suggest__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                      {SUGGESTION_ICONS[item.icon]}
+                    </svg>
+                  </span>
                   {item.text}
                 </button>
               </li>
@@ -209,7 +223,11 @@ export function AskPage() {
               {SUGGESTIONS.slice(3).map((item, index) => (
                 <li key={item.text} style={{ "--enter-delay": `${index * 60}ms` }}>
                   <button type="button" className="ask-suggest__row" onClick={() => pickExample(item.text)}>
-                    <span className={`ask-suggest__icon ask-suggest__icon--${item.icon}`} aria-hidden="true" />
+                    <span className="ask-suggest__icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                        {SUGGESTION_ICONS[item.icon]}
+                      </svg>
+                    </span>
                     {item.text}
                   </button>
                 </li>
