@@ -29,12 +29,17 @@ function proseBlocks(text) {
 
 // Six anime-shaped suggestions. Three are shown; "More ideas" reveals the rest.
 // They are not personalised: the visitors are strangers.
+// Order matters: the first three are the ones verified against the live API on
+// 29 Dec (model answer, six picks, non-empty reasons, model section headings).
+// The fourth is a question whose answer is already cached, so it costs no call.
+// The last two are untested - they fell back while the free tier was rate
+// limited - and stay behind "More ideas" until they are verified.
 const SUGGESTIONS = [
   { icon: "mask", text: "Something like One Piece but shorter" },
   { icon: "clock", text: "A film for tonight, under two hours" },
-  { icon: "moon", text: "Dark psychological, under 25 episodes" },
+  { icon: "flame", text: "Anime with a female lead who is not a fighter" },
+  { icon: "moon", text: "Something dark and psychological under 25 episodes" },
   { icon: "leaf", text: "A cosy slice of life to relax to" },
-  { icon: "flame", text: "A 2020s romance that is not a harem" },
   { icon: "globe", text: "Best free to watch anime in India" },
 ];
 
