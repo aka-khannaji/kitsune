@@ -220,12 +220,30 @@ def _shape(rows, schedule: dict[int, dict], now: datetime, days: int, stale: boo
         else:
             count = base["episodes"]
             ended = _ended(media)
-            note = " · ".join(part for part in (f"{count} episodes" if count else "", ended) if part)
+            # A film is one episode on paper; "1 episodes" reads like a bug, and
+            # "Film" is what the page actually means.
+            if (media.get("format") or title.format) in ("MOVIE", "SPECIAL"):
+                length = "Film"
+            elif count:
+                length = f"{count} episode" if count == 1 else f"{count} episodes"
+            else:
+                length = ""
+            note = " · ".join(part for part in (length, ended) if part)
             finished.append({**base, "note": note or "Finished"})
 
     for entry in days_out:
         entry["episodes"].sort(key=lambda item: item["airing_at"])
     upcoming.sort(key=lambda item: item["airing_at"])
+    # One line per title: eight rows of the same show bury the rest of the
+    # calendar. The week buckets above still list every episode.
+    seen: set[str] = set()
+    per_title = []
+    for entry in upcoming:
+        if entry["slug"] in seen:
+            continue
+        seen.add(entry["slug"])
+        per_title.append(entry)
+    upcoming = per_title
     airing.sort(key=lambda item: item.get("next_airing_at") or 9_999_999_999)
     finished.sort(key=lambda item: item["title"].lower())
     undated.sort(key=lambda item: item["title"].lower())

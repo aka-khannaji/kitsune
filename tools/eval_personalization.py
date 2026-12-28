@@ -127,20 +127,25 @@ def claim_names(claim: str) -> list[str]:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--questions", type=int, default=20)
+    parser.add_argument("--start", type=int, default=0, help="0-based index of the first question to ask")
+    parser.add_argument("--part", default="", help="write this batch's rows here, so a long run can be split")
+    parser.add_argument("--merge", action="store_true", help="summarise the part files written by earlier batches")
     args = parser.parse_args()
+    if args.merge:
+        return merge()
 
     book = catalogue()
     token = post("/api/auth/login", DEMO)["token"]
     print(f"signed in as {DEMO['email']}; catalogue {len(book)} titles")
 
-    questions = QUESTIONS[: args.questions]
+    questions = QUESTIONS[args.start : args.start + args.questions]
     totals = Counter()
     genres_with: Counter = Counter()
     genres_without: Counter = Counter()
     rows = []
     live_rating: dict[str, object] = {}
 
-    for index, question in enumerate(questions, 1):
+    for index, question in enumerate(questions, args.start + 1):
         session = f"eval2-{index:02d}"
         try:
             with_bias = stream(
@@ -177,6 +182,8 @@ def main() -> int:
         totals["picks_without"] += len(picks_without)
 
         checked = 0
+        row_true = 0
+        row_score = 0
         for pick in picks_with:
             why = (pick.get("why") or "").strip()
             if not why:
@@ -196,6 +203,8 @@ def main() -> int:
                 if slug and live_rating.get(slug) == int(self_match.group(1)):
                     totals["true"] += 1
                     totals["rated_confirmed"] += 1
+                    row_true += 1
+                    row_score += 1
                 else:
                     totals["false_reasons"] += 1
                     totals["rated_mismatch"] += 1
@@ -222,6 +231,7 @@ def main() -> int:
             checked += 1
             if on_pick and on_cited and names:
                 totals["true"] += 1
+                row_true += 1
             else:
                 totals["false_reasons"] += 1
                 print(f"      FALSE REASON: {why!r} (on pick {on_pick}, on cited {on_cited})")
@@ -235,6 +245,7 @@ def main() -> int:
                         live_rating[slug] = "missing"
                 if live_rating[slug] == cited_score:
                     totals["rated_confirmed"] += 1
+                    row_score += 1
                 else:
                     totals["rated_mismatch"] += 1
                     print(f"      SCORE MISMATCH: {why!r} -> live my_rating {live_rating[slug]!r}")
@@ -248,6 +259,12 @@ def main() -> int:
                 "picks_with": len(picks_with),
                 "picks_without": len(picks_without),
                 "reasons": checked,
+                "reasons_true": row_true,
+                "score_confirmed": row_score,
+                "picks_with_genres": [g for p in picks_with for g in (p.get("genres") or [])],
+                "picks_without_genres": [g for p in picks_without for g in (p.get("genres") or [])],
+                "fallback_with": with_bias.get("mode") == "fallback",
+                "fallback_without": without_bias.get("mode") == "fallback",
                 "changed": len(ids_with ^ ids_without),
                 "picks_with_titles": [p.get("title") for p in picks_with],
                 "picks_without_titles": [p.get("title") for p in picks_without],
@@ -258,6 +275,11 @@ def main() -> int:
             f"  [{index:02d}] {question[:42]:42s} picks {len(picks_with)}/{len(picks_without)}"
             f"  reasons {checked}  changed {len(ids_with ^ ids_without)}"
         )
+
+    if args.part:
+        Path(args.part).write_text(json.dumps(rows, indent=1))
+        print(f"\n{len(rows)} questions written to {args.part}")
+        return 0
 
     summary = {
         "questions": len(rows),
@@ -277,6 +299,41 @@ def main() -> int:
     print(json.dumps(summary, indent=1))
     Path("/tmp/eval_personalization.json").write_text(json.dumps({"summary": summary, "rows": rows}, indent=1))
     print("\nper-question detail: /tmp/eval_personalization.json")
+    return 0
+
+
+def merge() -> int:
+    """Summarise every batch a split run wrote to /tmp/eval_parts."""
+    rows: list[dict] = []
+    for path in sorted(Path("/tmp/eval_parts").glob("*.json")):
+        rows.extend(json.loads(path.read_text()))
+    if not rows:
+        print("no part files in /tmp/eval_parts")
+        return 1
+
+    picks_with = sum(row["picks_with"] for row in rows)
+    reasons = sum(row["reasons"] for row in rows)
+    true = sum(row["reasons_true"] for row in rows)
+    score = sum(row["score_confirmed"] for row in rows)
+    genres_with = Counter(g for row in rows for g in row["picks_with_genres"])
+    genres_without = Counter(g for row in rows for g in row["picks_without_genres"])
+    summary = {
+        "questions": len(rows),
+        "personalized_answers": sum(1 for row in rows if row.get("personalized")),
+        "reason_coverage": f"{reasons}/{picks_with}",
+        "reasons_true": f"{true}/{reasons}",
+        "score_confirmed_live": f"{score}/{reasons}",
+        "picks_changed": f"{sum(row['changed'] for row in rows)}/{picks_with}",
+        "fallbacks": {
+            "with": sum(1 for row in rows if row.get("fallback_with")),
+            "without": sum(1 for row in rows if row.get("fallback_without")),
+        },
+        "genres_with_bias": genres_with.most_common(8),
+        "genres_without_bias": genres_without.most_common(8),
+        "rows": rows,
+    }
+    print(json.dumps({key: value for key, value in summary.items() if key != "rows"}, indent=1))
+    Path("/tmp/eval_personalization.json").write_text(json.dumps(summary, indent=1))
     return 0
 
 
