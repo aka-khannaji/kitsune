@@ -36,3 +36,16 @@ export function scoreTone(score) {
   if (score >= 6.5) return "good";
   return "mixed";
 }
+
+// How long until an episode airs, from a count of seconds. Past means it has
+// already gone out, which is worth saying plainly rather than showing "in -3h".
+export function countdown(seconds) {
+  if (seconds <= 0) return "aired";
+  const days = Math.floor(seconds / 86400);
+  const hours = Math.floor((seconds % 86400) / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  if (days > 0) return `in ${days}d ${hours}h`;
+  if (hours > 0) return `in ${hours}h ${minutes}m`;
+  if (minutes > 0) return `in ${minutes}m`;
+  return "any minute";
+}

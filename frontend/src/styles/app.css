@@ -2850,3 +2850,263 @@ body {
   border-left: 2px solid var(--line);
   padding-left: 10px;
 }
+
+/* 13. airing calendar ----------------------------------------------------
+   Built for a phone first: one column, one row per episode, the countdown on
+   the right where a thumb can see it. Nothing here has a fixed width and
+   every row's middle is min-width:0, so a long title wraps instead of pushing
+   the chip off a 320px screen. */
+.airing-page {
+  padding: 104px 20px 70px;
+  max-width: 760px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.airing-head h1 {
+  font-size: clamp(1.7rem, 7vw, 2.4rem);
+  margin: 4px 0 6px;
+}
+
+.airing-eyebrow {
+  color: var(--accent-2);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.airing-note {
+  margin: 18px 0 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.airing-section {
+  margin-top: 26px;
+}
+
+.airing-section__title {
+  font-size: 1.05rem;
+  margin-bottom: 10px;
+}
+
+.airing-day {
+  margin-bottom: 18px;
+}
+
+.airing-day__label {
+  font-size: 0.76rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.airing-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.airing-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  min-width: 0;
+}
+
+.airing-row__poster {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 62px;
+  border-radius: 8px;
+  overflow: hidden;
+  display: block;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.airing-row__poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.airing-row__body {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.airing-row__title {
+  display: block;
+  font-weight: 600;
+  font-size: 0.95rem;
+  line-height: 1.3;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.airing-row__meta {
+  margin: 4px 0 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.airing-chip {
+  flex: 0 0 auto;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: #9fe3c4;
+  white-space: nowrap;
+}
+
+.airing-chip--now {
+  color: var(--accent-2);
+  border-color: currentColor;
+}
+
+.airing-plain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.airing-plain li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  align-items: baseline;
+  font-size: 0.9rem;
+}
+
+.airing-plain__note {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.airing-finished {
+  margin-top: 28px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+
+.airing-finished summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.airing-finished ul {
+  margin-top: 14px;
+}
+
+.airing-foot {
+  margin-top: 34px;
+  color: var(--muted);
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+/* The home page band: two episodes, then the way in. */
+.airing-band {
+  margin: 8px auto 22px;
+  max-width: 1360px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  display: grid;
+  gap: 12px;
+}
+
+.airing-band h2 {
+  font-size: 1.15rem;
+  margin: 4px 0 0;
+}
+
+.airing-band__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.airing-band__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+.airing-band__title {
+  font-weight: 600;
+  font-size: 0.92rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.airing-band__meta {
+  color: var(--muted);
+  font-size: 0.8rem;
+  min-width: 0;
+}
+
+.airing-band__link {
+  color: var(--accent-2);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .airing-page {
+    padding: 84px 16px 60px;
+  }
+
+  .airing-row {
+    padding: 9px;
+    gap: 10px;
+  }
+
+  .airing-row__poster {
+    width: 40px;
+    height: 56px;
+  }
+
+  .airing-band {
+    margin: 4px 16px 18px;
+    padding: 16px;
+  }
+
+  .airing-band__row {
+    align-items: baseline;
+  }
+}
+
+@media (max-width: 360px) {
+  .airing-row__meta {
+    font-size: 0.74rem;
+  }
+
+  .airing-chip {
+    font-size: 0.68rem;
+    padding: 4px 7px;
+  }
+}

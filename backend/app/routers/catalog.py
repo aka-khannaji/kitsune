@@ -8,11 +8,13 @@ from sqlalchemy import exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from .. import airing as airing_schedule
 from ..config import settings
 from ..db import get_session
 from ..models import Comment, Rating, Title, TitleStats, WatchOffer, WatchlistItem, WatchProgress
 from ..realtime import manager
 from ..schemas import (
+    AiringOut,
     BrowseOut,
     CharacterOut,
     CommentOut,
@@ -515,6 +517,20 @@ def watch_block(title: Title, region: str) -> WatchBlock:
         attribution="Streaming availability by JustWatch",
         updated="checked today",
     )
+
+
+@router.get("/airing", response_model=AiringOut)
+async def airing_calendar(
+    days: int = Query(7, ge=1, le=30),
+    session: AsyncSession = Depends(get_session),
+):
+    """Which episodes of the catalogue air when, in IST.
+
+    The schedule comes from AniList and is cached for half an hour. Titles that
+    have finished, have not started, or have no published schedule are listed
+    with that reason instead of being dropped.
+    """
+    return await airing_schedule.calendar(session, days)
 
 
 @router.get("/titles/{slug}", response_model=TitleDetail)

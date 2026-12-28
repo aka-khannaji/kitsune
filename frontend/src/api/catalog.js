@@ -35,3 +35,8 @@ export function searchTitles(query, genre, freeOnly) {
 export function fetchGenres() {
   return api.get("/api/catalog/genres");
 }
+// The airing calendar: which episodes of the catalogue air in the next `days`
+// days, already converted to IST by the server.
+export function fetchAiring(days = 7) {
+  return api.get(`/api/catalog/airing?days=${days}`);
+}

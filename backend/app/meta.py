@@ -49,6 +49,10 @@ STATIC_PAGES: dict[str, dict] = {
         "title": "Ask Kitsune - describe what you want to watch",
         "description": "Describe a mood, a length or a show you liked and Kitsune picks a few titles from its own catalogue, with a reason for each.",
     },
+    "/airing": {
+        "title": "This week's anime episodes - Kitsune",
+        "description": "Every episode the catalogue has scheduled for the next seven days, with the air time in IST and a countdown.",
+    },
     "/my-list": {
         "title": "My list - Kitsune",
         "description": "The titles you saved on Kitsune.",
@@ -265,7 +269,7 @@ def robots_txt(base: str) -> str:
 
 
 def sitemap_xml(base: str, slugs: list[str]) -> str:
-    urls = [f"{base}/", f"{base}/browse", f"{base}/ask"]
+    urls = [f"{base}/", f"{base}/browse", f"{base}/airing", f"{base}/ask"]
     urls += [f"{base}/title/{slug}" for slug in slugs]
     body = "".join(f"<url><loc>{_escape(url)}</loc></url>" for url in urls)
     return (

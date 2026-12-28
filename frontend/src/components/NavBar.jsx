@@ -61,6 +61,7 @@ export function NavBar({ onOpenAuth }) {
           Home
         </NavLink>
         <NavLink to="/browse">Browse</NavLink>
+        <NavLink to="/airing">Airing</NavLink>
         <NavLink to="/ask">Ask Kitsune</NavLink>
         <NavLink to="/my-list">My list</NavLink>
       </nav>

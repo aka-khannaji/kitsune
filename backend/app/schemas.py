@@ -127,6 +127,53 @@ class BrowseOut(BaseModel):
     groups: list[FacetGroup]
 
 
+class AiringEpisodeOut(BaseModel):
+    slug: str
+    title: str
+    poster: str | None = None
+    episode: int
+    airing_at: int
+    day: str
+    day_label: str
+    time_label: str
+    airing_ist: str
+    countdown_seconds: int
+
+
+class AiringDayOut(BaseModel):
+    day: str
+    label: str
+    episodes: list[AiringEpisodeOut] = []
+
+
+class AiringTitleOut(BaseModel):
+    slug: str
+    title: str
+    poster: str | None = None
+    status: str | None = None
+    episodes: int | None = None
+    note: str
+    next_episode: int | None = None
+    next_airing_at: int | None = None
+    next_airing_ist: str | None = None
+
+
+class AiringOut(BaseModel):
+    generated_at: int
+    timezone: str
+    window_label: str
+    window_start: int
+    window_end: int
+    days: list[AiringDayOut]
+    next_up: list[AiringEpisodeOut] = []
+    airing: list[AiringTitleOut] = []
+    finished: list[AiringTitleOut] = []
+    undated: list[AiringTitleOut] = []
+    totals: dict
+    stale: bool = False
+    note: str | None = None
+
+
 class HomeOut(BaseModel):
     hero: list[TitleCard]
     rows: list[RowOut]

@@ -16,6 +16,7 @@ import { AuthPanel } from "./components/AuthPanel";
 import { HomePage } from "./pages/HomePage";
 import { TitlePage } from "./pages/TitlePage";
 import { BrowsePage } from "./pages/BrowsePage";
+import { AiringPage } from "./pages/AiringPage";
 import { SearchPage } from "./pages/SearchPage";
 import { MyListPage } from "./pages/MyListPage";
 import { AskPage } from "./pages/AskPage";
@@ -27,6 +28,7 @@ import { useAuth } from "./hooks/useAuth";
 const ROUTE_TITLES = {
   "/": "Kitsune - anime streaming",
   "/browse": "Browse anime by category - Kitsune",
+  "/airing": "This week's anime episodes - Kitsune",
   "/search": "Search anime - Kitsune",
   "/ask": "Ask Kitsune - describe what you want to watch",
   "/my-list": "My list - Kitsune",
@@ -56,6 +58,7 @@ function App() {
         <Route path="/" element={<HomePage onNeedAuth={onNeedAuth} />} />
         <Route path="/title/:slug" element={<TitlePage onNeedAuth={onNeedAuth} />} />
         <Route path="/browse" element={<BrowsePage onNeedAuth={onNeedAuth} />} />
+        <Route path="/airing" element={<AiringPage />} />
         <Route path="/search" element={<SearchPage onNeedAuth={onNeedAuth} />} />
         <Route path="/my-list" element={<MyListPage onNeedAuth={onNeedAuth} />} />
         <Route path="/ask" element={<AskPage />} />
