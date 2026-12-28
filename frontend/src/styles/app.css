@@ -3110,3 +3110,139 @@ body {
     padding: 4px 7px;
   }
 }
+
+/* 14. install, offline and updates ---------------------------------------
+   The PWA chrome: a quiet install control in the nav, one line while the
+   connection is down, and a notice when a new build is waiting. All three
+   stay out of the way - none of them covers the page, and each is a single
+   line of text at 320px. */
+.nav__install {
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 7px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.nav__install:hover {
+  border-color: var(--accent-2);
+  color: var(--accent-2);
+}
+
+.offline-bar {
+  position: fixed;
+  top: 60px;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  padding: 9px 16px;
+  background: #2a1b0e;
+  border-bottom: 1px solid rgba(255, 138, 61, 0.35);
+  color: #ffd9b3;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.offline-bar strong {
+  color: #ffb066;
+}
+
+.update-toast {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2, #16161f);
+  box-shadow: var(--shadow);
+  font-size: 0.86rem;
+}
+
+.install-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(4, 4, 8, 0.72);
+}
+
+.install-sheet__card {
+  width: 100%;
+  max-width: 380px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  display: grid;
+  gap: 10px;
+}
+
+.install-sheet__card h2 {
+  font-size: 1.1rem;
+  margin: 0;
+}
+
+.install-sheet__card ol {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 8px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.ask-page__offline {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 138, 61, 0.35);
+  border-radius: 12px;
+  background: rgba(255, 138, 61, 0.08);
+  color: #ffd9b3;
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 720px) {
+  /* The nav is 60px tall on a phone; the bar sits directly under it. */
+  .offline-bar {
+    top: 60px;
+    font-size: 0.76rem;
+    padding: 8px 14px;
+    text-align: left;
+  }
+
+  .nav__install {
+    font-size: 0.72rem;
+    padding: 6px 10px;
+  }
+
+  .update-toast {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    padding: 10px 12px;
+    font-size: 0.8rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .nav__install {
+    font-size: 0.68rem;
+    padding: 5px 8px;
+  }
+}

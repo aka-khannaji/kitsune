@@ -12,6 +12,8 @@ import { Route, Routes, useLocation } from "react-router-dom";
 import { NavBar } from "./components/NavBar";
 import { Footer } from "./components/Footer";
 import { LiveActivity } from "./components/LiveActivity";
+import { OfflineBanner } from "./components/OfflineBanner";
+import { UpdateToast } from "./components/UpdateToast";
 import { AuthPanel } from "./components/AuthPanel";
 import { HomePage } from "./pages/HomePage";
 import { TitlePage } from "./pages/TitlePage";
@@ -52,6 +54,7 @@ function App() {
   return (
     <div className="app">
       <RouteTitle />
+      <OfflineBanner />
       <NavBar onOpenAuth={onNeedAuth} />
 
       <Routes>
@@ -67,6 +70,7 @@ function App() {
 
       <Footer />
       <LiveActivity />
+      <UpdateToast />
 
       {authOpen && <AuthPanel onClose={() => setAuthOpen(false)} onSuccess={signIn} />}
     </div>

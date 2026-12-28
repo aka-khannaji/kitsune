@@ -8,6 +8,7 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
+import { InstallButton } from "./InstallButton";
 import { initials } from "../utils/format";
 
 function FoxMark() {
@@ -83,6 +84,7 @@ export function NavBar({ onOpenAuth }) {
         <span className="nav__region" title="Streaming availability region">
           IN
         </span>
+        <InstallButton />
         {user ? (
           <div className="nav__account">
             <span className="avatar" style={{ background: user.accent }}>

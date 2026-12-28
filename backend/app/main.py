@@ -5,7 +5,7 @@ import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -182,6 +182,38 @@ if (DIST / "index.html").exists():
         return html[:start] + f"<style>{css}</style>" + html[end:]
 
     INDEX_HTML = build_index_html()
+
+    @app.get("/manifest.webmanifest", include_in_schema=False)
+    async def manifest():
+        """The web app manifest. An explicit route because a manifest served as
+        text/plain is ignored by Chrome, and the SPA catch-all would guess."""
+        path = DIST / "manifest.webmanifest"
+        if not path.is_file():
+            raise HTTPException(404, "No manifest in this build")
+        return FileResponse(
+            path,
+            media_type="application/manifest+json",
+            headers={"Cache-Control": "public, max-age=3600"},
+        )
+
+    @app.get("/service-worker.js", include_in_schema=False)
+    async def service_worker():
+        """The service worker, always revalidated.
+
+        A cached worker is a cached deploy: the browser must see the new file
+        on every update check, so this is the one asset that is never cached.
+        """
+        path = DIST / "service-worker.js"
+        if not path.is_file():
+            raise HTTPException(404, "No service worker in this build")
+        return FileResponse(
+            path,
+            media_type="application/javascript",
+            headers={
+                "Cache-Control": "no-cache, must-revalidate",
+                "Service-Worker-Allowed": "/",
+            },
+        )
 
     @app.get("/robots.txt", include_in_schema=False)
     async def robots_txt(request: Request):

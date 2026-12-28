@@ -11,12 +11,14 @@ import { Link, useSearchParams } from "react-router-dom";
 import { AskExamples } from "../components/AskExamples";
 import { AskPickCard } from "../components/AskPickCard";
 import { useAskKitsune } from "../hooks/useAskKitsune";
+import { useOnline } from "../hooks/useOnline";
 
 export function AskPage() {
   const [params, setParams] = useSearchParams();
   const query = params.get("q") || "";
   const [text, setText] = useState(query);
   const { answer, streamedIntro, status, loading, error, ask } = useAskKitsune();
+  const online = useOnline();
 
   // One effect, keyed on the URL question: opening /ask?q=... runs it, and
   // pressing back to a previous question runs that one again.
@@ -52,6 +54,13 @@ export function AskPage() {
         </p>
       </header>
 
+      {!online && (
+        <p className="ask-page__offline" role="status">
+          Ask Kitsune needs a connection: it searches the catalogue live for every question, so there is
+          nothing to answer from offline. The rest of the site still works from the cache.
+        </p>
+      )}
+
       <form className="ask-page__form" onSubmit={submit}>
         <input
           value={text}
@@ -60,7 +69,7 @@ export function AskPage() {
           aria-label="What do you want to watch?"
           maxLength={200}
         />
-        <button type="submit" className="btn btn--primary" disabled={loading}>
+        <button type="submit" className="btn btn--primary" disabled={loading || !online}>
           {loading ? "Thinking…" : "Ask"}
         </button>
       </form>
