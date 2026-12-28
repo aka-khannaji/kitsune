@@ -3247,3 +3247,58 @@ body {
   }
 }
 
+
+/* 15. hero: one height on every slide -------------------------------------
+   The slider used to change the page's height as it advanced: the hero had a
+   min-height only, so a two-line title (Demon Slayer: Kimetsu no Yaiba) made it
+   ~40px taller than a one-line one (Jujutsu Kaisen) and everything below it -
+   the Ask band, the airing block, the dots - moved with it.
+
+   The hero now has a fixed height at every breakpoint, clamped so it is never
+   shorter than the tallest slide and never taller than a phone screen's worth
+   of space. The title is clamped to two lines and the synopsis to three (its
+   rule lives further up), so the content inside the hero cannot outgrow it,
+   and the dots sit in a reserved band at the bottom instead of drifting with
+   the text. */
+.hero {
+  height: clamp(540px, 80vh, 700px);
+  min-height: 0;
+}
+
+.hero__title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@media (max-width: 860px) {
+  .hero {
+    height: clamp(500px, 74vh, 600px);
+  }
+
+  .hero__content {
+    padding-bottom: 96px;
+  }
+}
+
+@media (max-width: 720px) {
+  .hero {
+    height: clamp(500px, 74vh, 600px);
+    padding-bottom: 0;
+  }
+
+  .hero__content {
+    padding: 88px 18px 92px;
+  }
+
+  /* Centred under the actions, in its own band, at the same height on every
+     slide. */
+  .hero__dots {
+    left: 0;
+    right: 0;
+    bottom: 28px;
+    justify-content: center;
+    padding-right: 0;
+  }
+}
