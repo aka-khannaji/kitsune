@@ -237,7 +237,64 @@ def provider_chain() -> list[Provider]:
     )
 
     order = [groq, openrouter] if settings.assistant_provider != "openrouter" else [openrouter, groq]
-    return [provider for provider in order if provider.api_key]
+    chain = [provider for provider in order if provider.api_key]
+    return chain + optional_providers()
+
+
+def optional_providers() -> list[Provider]:
+    """Providers that are one settings entry away from being usable.
+
+    All four speak the OpenAI chat-completions shape, so adding one is a key in
+    the environment and nothing else: no new code path, no new client. While a
+    key is empty the provider is simply not in the chain.
+    """
+    specs = [
+        Provider(
+            name="Gemini",
+            base_url="https://generativelanguage.googleapis.com/v1beta/openai",
+            model=settings.gemini_model,
+            api_key=settings.gemini_api_key.strip(),
+            daily_limit=settings.assistant_daily_limit,
+            timeout_seconds=25.0,
+            tokens_per_minute=8000,
+            request_extras={},
+            extra_headers={},
+        ),
+        Provider(
+            name="GitHub Models",
+            base_url="https://models.github.ai/inference",
+            model=settings.github_model,
+            api_key=settings.github_models_token.strip(),
+            daily_limit=settings.assistant_daily_limit,
+            timeout_seconds=25.0,
+            tokens_per_minute=8000,
+            request_extras={},
+            extra_headers={},
+        ),
+        Provider(
+            name="Cerebras",
+            base_url="https://api.cerebras.ai/v1",
+            model=settings.cerebras_model,
+            api_key=settings.cerebras_api_key.strip(),
+            daily_limit=settings.assistant_daily_limit,
+            timeout_seconds=25.0,
+            tokens_per_minute=8000,
+            request_extras={},
+            extra_headers={},
+        ),
+        Provider(
+            name="Cloudflare",
+            base_url=settings.cloudflare_ai_base_url.strip(),
+            model=settings.cloudflare_model,
+            api_key=settings.cloudflare_ai_token.strip(),
+            daily_limit=settings.assistant_daily_limit,
+            timeout_seconds=25.0,
+            tokens_per_minute=8000,
+            request_extras={},
+            extra_headers={},
+        ),
+    ]
+    return [spec for spec in specs if spec.api_key and spec.base_url]
 
 
 def _episode_number(token: str) -> int | None:
@@ -1291,6 +1348,13 @@ def pick_from_result(item: dict, reason: str) -> dict:
 # configured value is a floor, not a ceiling.
 FIRST_TOKEN_FLOOR_MS = 12000
 
+# Circuit breaker: after this many failures in a row a provider is skipped for
+# the cool-down instead of being tried on every question. Three failures is one
+# bad question's worth of attempts; three minutes is long enough for a free tier
+# to come back and short enough that a recovery is noticed within a session.
+CIRCUIT_FAILURES = 3
+COOLDOWN_SECONDS = 180
+
 # Last outcome per provider, kept in memory so /api/assistant/status can explain
 # why a provider is not being used. A restart clears it; the Render logs keep the
 # full story because every failure is also printed.
@@ -1298,17 +1362,32 @@ PROVIDER_STATE: dict[str, dict] = {}
 
 
 def note_provider_result(provider: Provider, ok: bool, detail: str = "") -> None:
-    state = PROVIDER_STATE.setdefault(provider.name, {"successes": 0, "failures": 0})
+    state = PROVIDER_STATE.setdefault(
+        provider.name, {"successes": 0, "failures": 0, "consecutive_failures": 0, "cooldown_until": 0}
+    )
+    state.setdefault("consecutive_failures", 0)
+    state.setdefault("cooldown_until", 0)
     if ok:
         state["successes"] += 1
+        state["consecutive_failures"] = 0
+        state["cooldown_until"] = 0
         state["last_error"] = None
         state["last_error_at"] = None
         state["last_success_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     else:
         state["failures"] += 1
+        state["consecutive_failures"] += 1
         state["last_error"] = detail[:200]
         state["last_error_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        if state["consecutive_failures"] >= CIRCUIT_FAILURES:
+            state["cooldown_until"] = time.time() + COOLDOWN_SECONDS
+            print(f"[ask] {provider.name} in cool-down for {COOLDOWN_SECONDS}s", flush=True)
         print(f"[ask] {provider.name} failed: {detail[:300]}", flush=True)
+
+
+def cooling_down(provider: Provider) -> bool:
+    state = PROVIDER_STATE.get(provider.name) or {}
+    return float(state.get("cooldown_until") or 0) > time.time()
 
 
 
@@ -1620,6 +1699,9 @@ async def ask_stream(session: AsyncSession, question: str, user=None):
             return
 
     for provider in chain:
+        if cooling_down(provider):
+            failure = f"{provider.name} is cooling down after repeated failures."
+            continue
         used_today = await model_calls_today(session, provider.name)
         if used_today >= provider.daily_limit:
             failure = f"{provider.name}'s free daily allowance is used up."

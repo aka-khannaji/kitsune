@@ -45,6 +45,17 @@ class Settings:
     assistant_daily_limit: int = int(os.getenv("ASSISTANT_DAILY_LIMIT", "40"))
     # One browser may ask this often; cached answers do not count against it.
     assistant_per_minute: int = int(os.getenv("ASSISTANT_PER_MINUTE", "4"))
+    # Providers that need a key we do not have yet. Empty means the provider is
+    # simply absent from the chain; giving the app a key is a config change.
+    gemini_api_key: str = os.getenv("GEMINI_API_KEY", "")
+    gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-2.0-flash")
+    github_models_token: str = os.getenv("GITHUB_MODELS_TOKEN", "")
+    github_model: str = os.getenv("GITHUB_MODEL", "openai/gpt-4o-mini")
+    cerebras_api_key: str = os.getenv("CEREBRAS_API_KEY", "")
+    cerebras_model: str = os.getenv("CEREBRAS_MODEL", "llama-3.3-70b")
+    cloudflare_ai_token: str = os.getenv("CLOUDFLARE_AI_TOKEN", "")
+    cloudflare_ai_base_url: str = os.getenv("CLOUDFLARE_AI_BASE_URL", "")
+    cloudflare_model: str = os.getenv("CLOUDFLARE_MODEL", "@cf/meta/llama-3.1-8b-instruct")
     assistant_cache_days: int = int(os.getenv("ASSISTANT_CACHE_DAYS", "7"))
 
     # --- Leads from the landing page ----------------------------------------

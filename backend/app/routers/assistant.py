@@ -17,6 +17,8 @@ from ..config import settings
 from ..db import get_session
 from ..models import User
 from ..security import optional_user
+import time
+
 from ..ratelimit import TokenBucket
 from ..schemas import AskIn, AskOut
 
@@ -102,6 +104,13 @@ async def status(session: AsyncSession = Depends(get_session)):
         entry.setdefault("successes", 0)
         entry.setdefault("failures", 0)
         entry.setdefault("last_error", None)
+        entry.setdefault("consecutive_failures", 0)
+        entry["in_chain"] = True
+        left = int(float(entry.get("cooldown_until") or 0) - time.time())
+        entry["cooling_down"] = left > 0
+        entry["cooldown_seconds_left"] = max(0, left)
+        entry.pop("cooldown_until", None)
+        entry["streaming_timeout_seconds"] = None
 
     return {
         "configured": bool(entries),
