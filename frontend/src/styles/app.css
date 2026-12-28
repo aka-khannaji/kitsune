@@ -2337,8 +2337,14 @@ body {
 .ask-answer__intro {
   font-size: 1.02rem;
   margin-bottom: 6px;
-  /* the model writes the intro as several short lines; keep them as lines */
-  white-space: pre-line;
+  /* One paragraph, not one line per sentence: the model's single newlines are
+     joined in AskPage, so this only has to stop a stray newline from breaking
+     the line. */
+  white-space: normal;
+}
+
+.ask-answer__intro + .ask-answer__intro {
+  margin-top: 10px;
 }
 
 .ask-answer__overview {
@@ -4160,4 +4166,31 @@ select {
   ::view-transition-new(root) {
     animation-duration: 240ms;
   }
+}
+
+/* 28. the sources row under an Ask answer --------------------------------
+   Where the picks came from, in one line, instead of a footnote under the
+   intro and per-card credits only. */
+.ask-answer__sources {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.6;
+}
+
+.ask-answer__sources a {
+  color: var(--accent-2);
+  text-decoration: underline;
+}
+
+.ask-answer__sources-label {
+  display: inline-block;
+  margin-right: 8px;
+  color: var(--text);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }

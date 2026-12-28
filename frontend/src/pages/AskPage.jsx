@@ -13,6 +13,27 @@ import { AskPickCard } from "../components/AskPickCard";
 import { useAskKitsune } from "../hooks/useAskKitsune";
 import { useOnline } from "../hooks/useOnline";
 
+// The model writes its intro as one line per sentence, and the page used to
+// render it with white-space: pre-line, so a short paragraph looked like six
+// stray lines. Single newlines are joined into a paragraph here; a blank line
+// is a real break, and the intro is capped at two blocks.
+function proseBlocks(text) {
+  if (!text) return [];
+  return text
+    .split(/\n{2,}/)
+    .map((block) => block.replace(/\s*\n\s*/g, " ").trim())
+    .filter(Boolean)
+    .slice(0, 2);
+}
+
+function sourceSites(picks) {
+  const sites = new Set();
+  for (const pick of picks || []) {
+    for (const link of pick.official || []) if (link.site) sites.add(link.site);
+  }
+  return [...sites].slice(0, 4);
+}
+
 export function AskPage() {
   const [params, setParams] = useSearchParams();
   const query = params.get("q") || "";
@@ -65,7 +86,7 @@ export function AskPage() {
         <input
           value={text}
           onChange={(event) => setText(event.target.value)}
-          placeholder="dark thriller under 25 episodes"
+          placeholder="dark thriller under 25 eps"
           aria-label="What do you want to watch?"
           maxLength={200}
         />
@@ -90,7 +111,7 @@ export function AskPage() {
       {loading && streamedIntro && (
         <section className="ask-answer ask-answer--live" aria-live="polite">
           <p className="ask-answer__intro">
-            {streamedIntro}
+            {String(streamedIntro).replace(/\s*\n\s*/g, " ")}
             <span className="ask-caret" aria-hidden="true" />
           </p>
           <div className="ask-skeleton">
@@ -103,20 +124,15 @@ export function AskPage() {
 
       {!loading && answer && (
         <section className="ask-answer">
-          {answer.intro && <p className="ask-answer__intro">{answer.intro}</p>}
+          {proseBlocks(answer.intro).map((block, index) => (
+            <p className="ask-answer__intro" key={index}>
+              {block}
+            </p>
+          ))}
 
           {answer.personal_note && <p className="ask-answer__personal-note">{answer.personal_note}</p>}
 
           {answer.overview && <p className="ask-answer__overview">{answer.overview}</p>}
-
-          {answer.source === "anilist" && (
-            <p className="ask-answer__credit">
-              Anime data by{" "}
-              <a href="https://anilist.co" target="_blank" rel="noreferrer">
-                AniList
-              </a>
-            </p>
-          )}
 
           {answer.clarify && (
             <div className="ask-clarify">
@@ -141,16 +157,6 @@ export function AskPage() {
             </div>
           )}
 
-          {answer.provider && (
-            <p className="ask-answer__understood">
-              Answered by {answer.provider} · {answer.model}
-            </p>
-          )}
-
-          {answer.widened && answer.applied && (
-            <p className="ask-answer__understood">Searched wider: {answer.applied}</p>
-          )}
-
           {isFallback && answer.note && <p className="ask-answer__note">{answer.note}</p>}
 
           <div className="ask-answer__list">
@@ -158,6 +164,21 @@ export function AskPage() {
               <AskPickCard key={pick.id} pick={pick} index={index} />
             ))}
           </div>
+
+          {answer.picks.length > 0 && (
+            <p className="ask-answer__sources">
+              <span className="ask-answer__sources-label">Sources</span>
+              Catalogue, posters and scores from{" "}
+              <a href="https://anilist.co" target="_blank" rel="noreferrer">
+                AniList
+              </a>
+              . Streaming availability from JustWatch
+              {sourceSites(answer.picks).length > 0
+                ? `, checked on ${sourceSites(answer.picks).join(", ")}`
+                : ""}
+              .
+            </p>
+          )}
 
           {answer.picks.length === 0 && !answer.refused && (
             <p className="ask-answer__note">
