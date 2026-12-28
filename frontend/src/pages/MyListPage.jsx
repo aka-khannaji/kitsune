@@ -40,11 +40,24 @@ export function MyListPage({ onNeedAuth }) {
 
   if (!user) {
     return (
-      <main className="page-loading">
-        <p>Sign in to keep a list.</p>
-        <button type="button" className="btn btn--primary" onClick={onNeedAuth}>
-          Sign in
-        </button>
+      <main className="search-page">
+        <header className="page-head">
+          <h1>My list</h1>
+        </header>
+        <div className="empty">
+          <p>My list keeps the titles you want to watch in one place, saved to your account.</p>
+          <p className="muted">
+            It stays with the account rather than the browser, so signing out and back in does not lose it.
+          </p>
+          <div className="empty__actions">
+            <button type="button" className="btn btn--primary" onClick={onNeedAuth}>
+              Sign in
+            </button>
+            <Link to="/browse" className="btn btn--glass">
+              Browse without signing in
+            </Link>
+          </div>
+        </div>
       </main>
     );
   }

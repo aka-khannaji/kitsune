@@ -4131,3 +4131,11 @@ select {
   flex-wrap: wrap;
   gap: 10px;
 }
+
+/* My list signed out said "Sign in to keep a list." and nothing else. */
+.empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
