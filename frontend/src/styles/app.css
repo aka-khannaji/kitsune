@@ -3283,13 +3283,24 @@ body {
 }
 
 @media (max-width: 720px) {
+  /* 540px at a typical phone height, measured rather than picked: the tallest
+     slide's content is 417px on a 320px-wide screen, so this leaves the text
+     clear of the 60px nav and the buttons just above the dots. */
   .hero {
-    height: clamp(500px, 74vh, 600px);
+    height: clamp(500px, 64vh, 545px);
     padding-bottom: 0;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: stretch;
   }
 
+  /* Bottom-anchored: the text and buttons sit just above the dots band on
+     every slide, and whatever space is left over sits above the content,
+     inside the artwork, where it reads as image rather than as a gap. The top
+     padding is gone because the content no longer starts at the top. */
   .hero__content {
-    padding: 88px 18px 92px;
+    flex: 0 0 auto;
+    padding: 0 18px 62px;
   }
 
   /* Centred under the actions, in its own band, at the same height on every
@@ -3297,7 +3308,7 @@ body {
   .hero__dots {
     left: 0;
     right: 0;
-    bottom: 28px;
+    bottom: 26px;
     justify-content: center;
     padding-right: 0;
   }
