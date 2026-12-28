@@ -222,7 +222,7 @@ def _shape(rows, schedule: dict[int, dict], now: datetime, days: int, stale: boo
             ended = _ended(media)
             # A film is one episode on paper; "1 episodes" reads like a bug, and
             # "Film" is what the page actually means.
-            if (media.get("format") or title.format) in ("MOVIE", "SPECIAL"):
+            if (media.get("format") or getattr(title, "format", None)) in ("MOVIE", "SPECIAL"):
                 length = "Film"
             elif count:
                 length = f"{count} episode" if count == 1 else f"{count} episodes"

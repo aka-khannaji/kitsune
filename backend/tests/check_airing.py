@@ -20,13 +20,14 @@ from app.airing import IST, _shape  # noqa: E402
 
 
 class FakeTitle:
-    def __init__(self, name, slug, source_id, status="FINISHED", episodes=12, poster="p.jpg"):
+    def __init__(self, name, slug, source_id, status="FINISHED", episodes=12, poster="p.jpg", format="TV"):
         self.title = name
         self.slug = slug
         self.source_id = str(source_id)
         self.status = status
         self.episodes = episodes
         self.poster = poster
+        self.format = format
 
 
 NOW = datetime(2026, 12, 28, 22, 43, tzinfo=IST)  # a Monday night in IST
@@ -79,13 +80,27 @@ def week_checks() -> int:
     if week_count != 1:
         failures += 1
         print(f"FAIL  only the episode inside the window belongs in the week, got {week_count}")
-    if [item["episode"] for item in payload["next_up"]] != [13, 14]:
+    # one row per title: eight rows of the same show would bury the calendar
+    if [item["episode"] for item in payload["next_up"]] != [13]:
         failures += 1
-        print(f"FAIL  next_up should list both future episodes in order: {payload['next_up']}")
+        print(f"FAIL  next_up should list one row per title: {payload['next_up']}")
+
+    other = FakeTitle("Other Show", "other-show", 7, status="RELEASING")
+    later = NOW + timedelta(days=2)
+    two = _shape(
+        [title, other],
+        {206949: media("RELEASING", [(inside, 13), (outside, 14)]), 7: media("RELEASING", [(later, 4)])},
+        NOW,
+        7,
+        False,
+    )
+    if [item["slug"] for item in two["next_up"]] != ["nia-liston", "other-show"]:
+        failures += 1
+        print(f"FAIL  next_up should carry both titles, earliest first: {[i['slug'] for i in two['next_up']]}")
     if payload["note"] is not None:
         failures += 1
         print(f"FAIL  a week with an episode should not carry an empty-week note: {payload['note']!r}")
-    print(f"week: {6 - failures}/6 checks passed")
+    print(f"week: {7 - failures}/7 checks passed")
     return failures
 
 
@@ -146,7 +161,16 @@ def bucket_checks() -> int:
     if payload["totals"]["titles"] != 3 or payload["totals"]["finished"] != 1 or payload["totals"]["undated"] != 2:
         failures += 1
         print(f"FAIL  totals do not add up: {payload['totals']}")
-    print(f"buckets: {4 - failures}/4 checks passed")
+    film = FakeTitle("A Silent Voice", "a-silent-voice", 4, status="FINISHED", episodes=1, format="MOVIE")
+    payload = _shape([film], {4: media("FINISHED", [], episodes=1, end={"year": 2016, "month": 9, "day": 17})}, NOW, 7, False)
+    note = payload["finished"][0]["note"]
+    if "1 episodes" in note:
+        failures += 1
+        print(f"FAIL  a single-episode title must not say '1 episodes': {note!r}")
+    if "Film" not in note:
+        failures += 1
+        print(f"FAIL  a film should be called a film: {note!r}")
+    print(f"buckets: {5 - failures}/5 checks passed")
     return failures
 
 
