@@ -179,8 +179,7 @@ export function TitlePage({ onNeedAuth }) {
               signedIn={Boolean(user)}
             />
             <p className="muted panel__note">
-              Every rating is a row in Postgres and the average is recomputed atomically, so two people rating at
-              the same moment cannot make the number drift.
+              One rating per member, saved to your account. Change it any time.
             </p>
           </section>
 

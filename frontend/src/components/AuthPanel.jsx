@@ -43,7 +43,7 @@ export function AuthPanel({ onClose, onSuccess }) {
         <h2>{mode === "login" ? "Sign in" : "Create account"}</h2>
         <p className="muted">
           {mode === "login"
-            ? "Demo accounts are seeded: aarav@kitsune.dev / kitsune123"
+            ? "Use the email and password you signed up with."
             : "Pick any email you own. Nothing is emailed in this demo."}
         </p>
 

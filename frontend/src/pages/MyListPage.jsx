@@ -59,7 +59,7 @@ export function MyListPage({ onNeedAuth }) {
       {!loading && items.length === 0 && (
         <div className="empty">
           <p>Nothing saved yet.</p>
-          <p className="muted">Tap + on any poster to keep it here. The list is per account and stored in Postgres.</p>
+          <p className="muted">Tap + on any poster to keep it here. Your list is saved to your account.</p>
           <Link to="/" className="btn btn--primary">
             Browse the catalogue
           </Link>

@@ -6,7 +6,7 @@ export function Footer() {
       <div>
         <strong>KITSUNE</strong>
         <p className="muted">
-          A portfolio project: React + FastAPI + PostgreSQL, with live comments over WebSockets.
+          A portfolio project for anime fans: browse what is airing, rate what you have seen, and talk about it live.
         </p>
       </div>
       <div className="footer__meta">

@@ -824,9 +824,20 @@ button {
   flex: 0 0 auto;
 }
 
+/* The text column has to fill the hero and be allowed to shrink below its
+   content. Without this the flex item is sized by its widest nowrap child -
+   the action row - so the buttons were squeezed into equal thirds of a
+   content-width column and the column itself pushed past the viewport on
+   phones narrower than about 403px. */
+.title-hero__text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .title-hero__text h1 {
   font-size: clamp(1.9rem, 3.6vw, 3.1rem);
   margin-bottom: 6px;
+  overflow-wrap: anywhere;
   text-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
 }
 
@@ -2079,15 +2090,18 @@ body {
     z-index: 3;
   }
 
+  /* Keep the pills on one line only while their labels fit. Forcing equal
+     thirds clipped "Where to watch" mid-word on every width under 720px;
+     keeping each pill at its natural width and wrapping the row instead never
+     cuts a label. */
   .hero__actions {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
   }
 
   .hero__actions .btn {
+    flex: 1 0 auto;
     min-width: 0;
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 
   .hero__eyebrow {
@@ -2096,10 +2110,23 @@ body {
 }
 
 @media (max-width: 720px) {
-  /* the hero is a flex column aligned to the end, which pushed the dots off
-     the right edge once they stopped being absolutely positioned */
+  /* The hero really is a column on phones: the content takes the full width
+     and the dots sit centred underneath it. It used to stay a row, so the
+     content sized itself to its widest child and the dots were pushed off the
+     right edge. */
+  .hero {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hero__content {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
   .hero__dots {
     align-self: center;
+    flex: 0 0 auto;
     padding-right: 0;
   }
 }
@@ -2159,6 +2186,9 @@ body {
 .ask-band {
   margin: 26px auto 6px;
   max-width: 1360px;
+  /* minmax(0, ...) keeps the column at the available width instead of letting
+     a wide child push the whole band past the viewport on small phones. */
+  grid-template-columns: minmax(0, 1fr);
   padding: 22px 20px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -2214,6 +2244,11 @@ body {
 
 .ask-page {
   max-width: 900px;
+  /* A definite width keeps the page at the screen width: with auto margins the
+     page is fit-content sized, so the search field's intrinsic width (which an
+     <input> keeps even at min-width: 0) pushed the whole page 47px past a
+     320px screen. */
+  width: 100%;
   margin: 0 auto;
   padding: 92px 18px 60px;
 }
@@ -2284,6 +2319,10 @@ body {
 .ask-examples__row .chip {
   text-align: left;
   line-height: 1.35;
+  /* a whole example prompt is longer than a 320px screen, so it wraps rather
+     than running off the edge */
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .ask-answer {
@@ -2503,7 +2542,7 @@ body {
 
 @media (min-width: 720px) {
   .ask-band {
-    grid-template-columns: 1.1fr 1fr;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
     align-items: center;
     padding: 26px 28px;
   }
