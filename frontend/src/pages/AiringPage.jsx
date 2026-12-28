@@ -172,7 +172,7 @@ export function AiringPage() {
       )}
 
       <p className="airing-foot">
-        Schedule from AniList, for the {data.totals.titles} titles in the catalogue. Times are India Standard Time.
+        Times are India Standard Time. Next episodes update through the week.
       </p>
     </main>
   );

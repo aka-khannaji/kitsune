@@ -238,8 +238,8 @@ export function BrowsePage({ onNeedAuth }) {
                     <span className="browse-group__label">{group.label}</span>
                     {group.key === "demographic" && group.untagged > 0 && (
                       <span className="browse-group__note">
-                        {group.untagged} {group.untagged === 1 ? "title carries" : "titles carry"} no audience tag
-                        in AniList, so they sit outside every audience
+                        {group.untagged} {group.untagged === 1 ? "title has" : "titles have"} no audience label,
+                        so they sit outside every audience
                       </span>
                     )}
                   </div>

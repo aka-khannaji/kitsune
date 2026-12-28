@@ -176,8 +176,7 @@ export function AskPage() {
 
       {status && status.primary && (
         <p className="ask-page__status">
-          Answers by {status.primary.model} on {status.primary.provider}'s free tier ·{" "}
-          {status.remaining} AI answers left today · repeats are cached for {status.cache_days} days
+          Every pick comes from the catalogue, with a reason you can check on its page.
         </p>
       )}
     </main>
