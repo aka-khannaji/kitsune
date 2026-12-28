@@ -602,3 +602,13 @@ class Mutation:
 schema = strawberry.Schema(query=Query, mutation=Mutation)
 
 graphql_router = GraphQLRouter(schema, context_getter=get_context)
+
+
+def warm_schema() -> int:
+    """Validate the schema once, during startup.
+
+    The schema object is built when this module is imported; printing its SDL
+    walks every type and field, so a schema that would fail on a query fails at
+    boot instead. Returns the SDL length, which the startup log prints.
+    """
+    return len(schema.as_str())

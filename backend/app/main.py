@@ -1,7 +1,9 @@
 """Kitsune API entrypoint."""
 from __future__ import annotations
 
+import asyncio
 import os
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -9,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from . import meta
@@ -21,17 +23,111 @@ from .realtime import manager
 from .routers import assistant, auth, catalog, community, leads, ws
 
 
+# How long startup may spend waiting for the database before it starts serving
+# anyway. Neon's free tier suspends an idle database, so the first connection
+# after a deploy can take a few seconds. That wait belongs to startup, not to
+# whoever happens to open a title page first.
+STARTUP_DB_TIMEOUT = float(os.getenv("STARTUP_DB_TIMEOUT_SECONDS", "25"))
+
+
+async def _prepare_database() -> bool:
+    """Create the tables and prove the pool works, retrying while the database wakes.
+
+    Returns True once the database answered. On False the app still starts: it
+    serves the shell and the API answers clean errors, which is better than a
+    boot failure that leaves the whole site down.
+    """
+    deadline = time.monotonic() + STARTUP_DB_TIMEOUT
+    delay = 0.25
+    attempt = 0
+    while True:
+        attempt += 1
+        started = time.monotonic()
+        try:
+            async with engine.begin() as conn:
+                await conn.run_sync(Base.metadata.create_all)
+                # create_all only creates missing tables, so columns added to the
+                # model later need saying out loud on a database that already has rows.
+                from .taxonomy_sync import add_columns
+
+                await add_columns(conn)
+                await conn.execute(text("SELECT 1"))
+        except Exception as exc:  # noqa: BLE001 - any failure here means "not yet"
+            if time.monotonic() >= deadline:
+                print(
+                    f"database unavailable after {attempt} attempts: {type(exc).__name__}: {exc}",
+                    flush=True,
+                )
+                return False
+            await asyncio.sleep(delay)
+            delay = min(delay * 2, 2.0)
+            continue
+        print(
+            f"database ready in {int((time.monotonic() - started) * 1000)}ms (attempt {attempt})",
+            flush=True,
+        )
+        return True
+
+
+async def _wait_until_ready(request: Request, timeout: float = 3.0) -> None:
+    """Wait a moment for startup to finish, then carry on regardless.
+
+    A request that lands during the startup window should be slow, not broken.
+    """
+    event = getattr(request.app.state, "ready", None)
+    if event is None or event.is_set():
+        return
+    try:
+        await asyncio.wait_for(event.wait(), timeout=timeout)
+    except asyncio.TimeoutError:
+        pass
+
+
+# Returned by _title_for_meta when the database could not answer at all, so the
+# caller can tell "this title does not exist" (404) from "try again in a second".
+_UNAVAILABLE = object()
+
+
+async def _title_for_meta(request: Request, session: AsyncSession, slug: str):
+    """One title for the <head>, without ever turning a cold database into a 500."""
+    await _wait_until_ready(request)
+    for attempt in (1, 2):
+        try:
+            return (
+                await session.execute(select(Title).where(Title.slug == slug))
+            ).scalars().first()
+        except Exception as exc:  # noqa: BLE001 - a connection that is not there yet
+            # A failed statement leaves the session's transaction unusable, so roll
+            # back before the retry or the next query fails too.
+            await session.rollback()
+            if attempt == 2:
+                print(f"title meta lookup failed: {type(exc).__name__}: {exc}", flush=True)
+                return _UNAVAILABLE
+            await asyncio.sleep(0.4)
+    return _UNAVAILABLE
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Readiness gate. Requests that arrive during startup wait on this briefly
+    # instead of hitting a half-initialised app.
+    app.state.ready = asyncio.Event()
+
     # Portfolio-sized project: create tables on boot instead of Alembic.
     # A production deploy would use migrations; see README.
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-        # create_all only creates missing tables, so columns added to the model
-        # later need saying out loud on a database that already has rows.
-        from .taxonomy_sync import add_columns
+    await _prepare_database()
 
-        await add_columns(conn)
+    # Build the GraphQL schema now, not on the first request: a broken schema
+    # should stop a deploy at startup, not appear as a 500 on a title page.
+    from .graphql_api import warm_schema
+
+    schema_started = time.monotonic()
+    sdl_size = warm_schema()
+    print(
+        f"graphql schema ready in {int((time.monotonic() - schema_started) * 1000)}ms "
+        f"({sdl_size} characters of SDL)",
+        flush=True,
+    )
 
     # On a fresh deploy the database is empty. AUTO_SEED=1 fills it once, so a
     # new environment comes up with the catalogue instead of a blank page.
@@ -60,6 +156,9 @@ async def lifespan(app: FastAPI):
             print(f"taxonomy: filled tags and demographics for {filled} titles", flush=True)
     except Exception as exc:
         print(f"taxonomy backfill skipped: {type(exc).__name__}: {exc}", flush=True)
+
+    # Everything above is done: open the gate.
+    app.state.ready.set()
 
     yield
     await engine.dispose()
@@ -145,9 +244,11 @@ if os.path.isdir(settings.media_dir):
 
 
 @app.get("/api/health")
-async def health():
+async def health(request: Request):
+    ready = getattr(request.app.state, "ready", None)
     return {
         "status": "ok",
+        "ready": bool(ready and ready.is_set()),
         "db_pool": pool_snapshot(),
         "realtime": manager.stats(),
         "limits": {
@@ -272,10 +373,13 @@ if (DIST / "index.html").exists():
         parts = [piece for piece in path.split("/") if piece]
 
         if len(parts) == 2 and parts[0] == "title":
-            title = (
-                await session.execute(select(Title).where(Title.slug == parts[1]))
-            ).scalars().first()
-            if title is None:
+            title = await _title_for_meta(request, session, parts[1])
+            if title is _UNAVAILABLE:
+                # The database has not answered yet. The page itself still loads and
+                # the app fetches the title on its own, so the <head> falls back to
+                # the site's own description. A 200, not a 500: nothing is broken.
+                page = meta.page_for_static("/", base)
+            elif title is None:
                 page = meta.page_for_missing(path, base)
                 status = 404
             else:
