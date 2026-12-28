@@ -78,7 +78,9 @@ export function HeroBanner({ items }) {
             aria-label={`Show ${item.title}`}
             className={dotIndex === index ? "dot dot--active" : "dot"}
             onClick={() => setIndex(dotIndex)}
-          />
+          >
+            <span className="dot__mark" />
+          </button>
         ))}
       </div>
     </section>

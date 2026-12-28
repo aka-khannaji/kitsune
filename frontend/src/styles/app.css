@@ -3840,3 +3840,75 @@ body {
     gap: 6px 28px;
   }
 }
+
+/* 22. tap targets ---------------------------------------------------------
+   From the audit: the hero dots were an 8x8 hit area and the Install control
+   was 54x32. The dot stays 8px and the button around it becomes 44px, so the
+   look does not change; the chips were 42px tall and the logo link 24px. */
+
+.dot {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dot__mark {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.28);
+  transition: width 0.2s ease, background 0.2s ease, border-radius 0.2s ease;
+}
+
+.dot--active {
+  width: 44px;
+  background: transparent;
+}
+
+.dot--active .dot__mark {
+  width: 22px;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+/* Six 44px dots plus gaps do not fit a 320px screen. */
+.hero__dots {
+  gap: 0;
+  padding-top: 0;
+}
+
+.nav__install {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chip {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.nav__brand {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+@media (max-width: 360px) {
+  .dot,
+  .dot--active {
+    width: 40px;
+  }
+}
