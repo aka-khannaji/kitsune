@@ -46,8 +46,9 @@ export function AskPage() {
         <p className="ask-page__eyebrow">Ask Kitsune</p>
         <h1>Tell us what you feel like watching</h1>
         <p className="ask-page__sub">
-          It searches this catalogue first, then a language model picks a few titles and says why.
-          Nothing outside the catalogue can be recommended, so every title below is real.
+          It searches AniList live, then a language model picks a few titles and says why.
+          Every title and score on the card comes from that search, and only official streaming
+          services are linked - no mirrors, no torrents.
         </p>
       </header>
 
