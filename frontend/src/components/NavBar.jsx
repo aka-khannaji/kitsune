@@ -1,11 +1,15 @@
 // src/components/NavBar.jsx
 //
+// One header for the whole app. It used to swap between a transparent bar that
+// floated over the home hero and a solid bar everywhere else, which made the
+// same site look like two different apps. It is now always the same solid bar,
+// and the hero starts below it.
+//
 // React concepts:
-//   useState + useEffect -> track page scroll and swap the nav background
-//   useNavigate          -> react-router's way to change the URL from code
-//   NavLink              -> <a> that knows when it is the active page
-//   useAuth()            -> our own hook, reads the logged-in user from context
-import { useEffect, useState } from "react";
+//   useNavigate -> react-router's way to change the URL from code
+//   NavLink     -> <a> that knows when it is the active page
+//   useAuth()   -> our own hook, reads the logged-in user from context
+import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { InstallButton } from "./InstallButton";
@@ -28,21 +32,9 @@ function FoxMark() {
 }
 
 export function NavBar({ onOpenAuth }) {
-  const [scrolled, setScrolled] = useState(false);
   const [query, setQuery] = useState("");
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
-
-  // Scroll listener: one effect, cleaned up on unmount so the handler does not
-  // keep firing after the nav is gone.
-  useEffect(() => {
-    function onScroll() {
-      setScrolled(window.scrollY > 40);
-    }
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
 
   function submitSearch(event) {
     event.preventDefault();
@@ -51,7 +43,7 @@ export function NavBar({ onOpenAuth }) {
   }
 
   return (
-    <header className={`nav ${scrolled ? "nav--solid" : ""}`}>
+    <header className="nav">
       <Link to="/" className="nav__brand">
         <FoxMark />
         <span>KITSUNE</span>
