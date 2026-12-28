@@ -20,9 +20,7 @@ export function browseTitles({ format, demographic, genre, story, sort } = {}) {
   if (story) params.set("story", story);
   if (sort && sort !== "popularity") params.set("sort", sort);
   const query = params.toString();
-  return fetch(`${API_BASE}/api/catalog/browse${query ? `?${query}` : ""}`).then((response) =>
-    response.json()
-  );
+  return api.get(`/api/catalog/browse${query ? `?${query}` : ""}`);
 }
 
 export function searchTitles(query, genre, freeOnly) {
