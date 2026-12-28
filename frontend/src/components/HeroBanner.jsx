@@ -5,11 +5,44 @@
 //   useEffect -> a timer that advances it every 9 seconds; the returned function
 //                clears the timer so it cannot keep running after unmount
 //   props     -> `items` comes from HomePage, this component never fetches
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 export function HeroBanner({ items }) {
   const [index, setIndex] = useState(0);
+  const heroRef = useRef(null);
+
+  // Depth on scroll: the artwork drifts down a little slower than the page and
+  // the text lifts, so the hero reads as two layers instead of one flat image.
+  // One rAF-throttled read of scrollY, transform only, and nothing at all when
+  // the reader has asked for reduced motion or the hero is off screen.
+  useEffect(() => {
+    const el = heroRef.current;
+    if (!el) return undefined;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
+
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const y = window.scrollY;
+      if (y > el.offsetHeight + 120) {
+        el.style.setProperty("--hero-shift", "0px");
+        el.style.setProperty("--hero-lift", "0px");
+        return;
+      }
+      el.style.setProperty("--hero-shift", `${Math.min(y * 0.18, 46).toFixed(1)}px`);
+      el.style.setProperty("--hero-lift", `${Math.min(y * -0.05, 0).toFixed(1)}px`);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
 
   useEffect(() => {
     if (!items || items.length < 2) return undefined;
@@ -23,7 +56,7 @@ export function HeroBanner({ items }) {
   const active = items[index] || items[0];
 
   return (
-    <section className="hero">
+    <section className="hero" ref={heroRef}>
       {/* An <img> rather than a CSS background: the browser can discover it
           early, give it fetchpriority="high", and it becomes the Largest
           Contentful Paint without waiting for layout. */}

@@ -426,10 +426,15 @@ button {
 
 .hero__art img {
   position: absolute;
-  inset: 0;
+  left: 0;
+  right: 0;
+  /* Taller than the hero so the parallax drift has slack and never shows a
+     gap at the top edge. */
+  top: -9%;
   width: 100%;
-  height: 100%;
+  height: 118%;
   object-fit: cover;
+  transform: translate3d(0, var(--hero-shift, 0px), 0);
 }
 
 .hero__art {
@@ -3940,5 +3945,21 @@ body {
   .browse-results__grid {
     padding-left: 16px;
     padding-right: 16px;
+  }
+}
+
+/* 23. depth on scroll -----------------------------------------------------
+   The hero artwork drifts slower than the page and the text lifts a few
+   pixels, so the two layers separate as you scroll. Both values are set by
+   HeroBanner from one rAF-throttled scroll read; this is transform only, so
+   the hero keeps its measured height and the fit matrix does not move. */
+.hero__content {
+  transform: translate3d(0, var(--hero-lift, 0px), 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero__art img,
+  .hero__content {
+    transform: none !important;
   }
 }
