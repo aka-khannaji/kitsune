@@ -2641,6 +2641,17 @@ body {
 
 .browse-results__grid {
   padding: 4px 4vw 10px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 14px;
+  align-items: start;
+}
+
+@media (min-width: 640px) {
+  .browse-results__grid {
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 22px 18px;
+  }
 }
 
 .browse-empty {
@@ -3802,4 +3813,11 @@ body {
   ::view-transition-new(root) {
     animation: none;
   }
+}
+
+/* Browse starts with its filters and results: the home hero is gone from it,
+   so the page carries its own top spacing under the fixed header, and the
+   results are a grid instead of one poster per row. */
+.browse-page {
+  padding-top: calc(var(--header-h) + 20px);
 }

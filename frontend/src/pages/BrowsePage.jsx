@@ -17,7 +17,6 @@ import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useSearchParams } from "react-router-dom";
 import { browseTitles } from "../api/catalog";
-import { HeroBanner } from "../components/HeroBanner";
 import { TitleRow } from "../components/TitleRow";
 import { TitleCard } from "../components/TitleCard";
 import { useAuth } from "../hooks/useAuth";
@@ -125,7 +124,6 @@ export function BrowsePage({ onNeedAuth }) {
   return (
     <main className="browse-page">
       <LoadingBar active={loading} />
-      <HeroBanner items={data?.hero || []} />
 
       <div className="browse-bar">
         <button
