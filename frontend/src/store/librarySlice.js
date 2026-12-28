@@ -4,6 +4,8 @@
 // and their ratings. Everything else (is a modal open, what is typed in the
 // search box) stays in useState inside the component that needs it.
 //
+// The data comes from the GraphQL endpoint (see the thunks below).
+//
 // Why a slice at all? The same "is this in my list" flag appears on a card on
 // the home page, on a card in search results, on the My list page and on the
 // title page. Without a store each page keeps its own copy and they disagree
@@ -18,39 +20,60 @@
 //   useSelector      -> reads one piece of the store inside a component
 //   useDispatch      -> gives a component the function that sends an action
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { apolloClient } from "../graphql/client";
 import {
-  clearRating as apiClearRating,
-  fetchWatchlist,
-  rateTitle as apiRateTitle,
-  setWatchlist as apiSetWatchlist,
-} from "../api/community";
+  CLEAR_RATING_MUTATION,
+  RATE_TITLE_MUTATION,
+  SET_WATCHLIST_MUTATION,
+  WATCHLIST_QUERY,
+} from "../graphql/documents";
 
-// GET /api/community/watchlist -> the titles this person saved, newest first.
+// The library slice talks to the GraphQL endpoint. It used to call four REST
+// routes; the four operations below are the same four writes, and the shape the
+// store keeps did not change. Nothing else in the app had to know.
+
+// The `watchlist` query -> the titles this person saved, newest first.
 // Dispatch it when we learn who is signed in (see hooks/useAuth.jsx).
 export const loadWatchlist = createAsyncThunk("library/loadWatchlist", async () => {
-  return fetchWatchlist();
+  const { data } = await apolloClient.query({
+    query: WATCHLIST_QUERY,
+    fetchPolicy: "network-only", // always fresh: another tab may have changed it
+  });
+  return data.watchlist;
 });
 
-// POST /api/community/watchlist, with action "add" or "remove".
+// The `setWatchlist` mutation, with action "add" or "remove".
 // `item` is the card's own object, passed along so the store can put a row in
 // the list straight away instead of refetching the whole home page.
 export const toggleWatchlistItem = createAsyncThunk(
   "library/toggleWatchlistItem",
   async ({ titleId, inList, item }) => {
-    const result = await apiSetWatchlist(titleId, inList ? "remove" : "add");
-    return { titleId, inWatchlist: result.in_watchlist, item };
+    const { data } = await apolloClient.mutate({
+      mutation: SET_WATCHLIST_MUTATION,
+      variables: { titleId, action: inList ? "remove" : "add" },
+    });
+    return { titleId, inWatchlist: data.setWatchlist.inWatchlist, item };
   }
 );
 
-// POST /api/community/titles/:id/rating -> the server returns the new average.
+// The `rateTitle` mutation -> the server returns the new average.
 export const saveRating = createAsyncThunk("library/saveRating", async ({ titleId, score }) => {
-  const result = await apiRateTitle(titleId, score);
-  return { titleId, score: result.my_rating, average: result.rating_avg, count: result.rating_count };
+  const { data } = await apolloClient.mutate({
+    mutation: RATE_TITLE_MUTATION,
+    variables: { titleId, score },
+  });
+  const result = data.rateTitle;
+  return {
+    titleId,
+    score: result.myRating,
+    average: result.ratingAvg,
+    count: result.ratingCount,
+  };
 });
 
-// DELETE /api/community/titles/:id/rating -> forget my score for this title.
+// The `clearRating` mutation -> forget my score for this title.
 export const removeRating = createAsyncThunk("library/removeRating", async ({ titleId }) => {
-  await apiClearRating(titleId);
+  await apolloClient.mutate({ mutation: CLEAR_RATING_MUTATION, variables: { titleId } });
   return { titleId };
 });
 

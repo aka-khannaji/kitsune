@@ -5,6 +5,9 @@ asyncpg==0.30.0
 pydantic[email]==2.10.4
 httpx==0.28.1
 websockets==14.1
+# GraphQL beside the REST API: /graphql. The [fastapi] extra pulls in the
+# router and the GraphiQL page used to explore the schema in a browser.
+strawberry-graphql[fastapi]==0.334.4
 
 # dev only: runs a bundled PostgreSQL so the demo needs no install
 # pgserver==0.1.4

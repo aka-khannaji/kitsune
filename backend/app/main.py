@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from . import meta
 from .config import settings
 from .db import Base, engine, get_session, pool_snapshot
+from .graphql_api import graphql_router
 from .models import Title
 from .realtime import manager
 from .routers import assistant, auth, catalog, community, leads, ws
@@ -133,6 +134,11 @@ app.include_router(assistant.router)
 app.include_router(community.router)
 app.include_router(ws.router)
 app.include_router(leads.router)
+
+# GraphQL sits beside the REST routes, not in front of them: /graphql answers
+# the same catalogue and community questions in one request. The REST endpoints
+# are untouched, so a client can use either one.
+app.include_router(graphql_router, prefix="/graphql")
 
 if os.path.isdir(settings.media_dir):
     app.mount("/media", StaticFiles(directory=settings.media_dir), name="media")
