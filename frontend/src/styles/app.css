@@ -2639,15 +2639,33 @@ body {
   padding: 8px 12px;
 }
 
+/* One grid for both Browse states. The default view used to be a horizontal
+   carousel of 196px cards (three across, the third clipped by the viewport
+   edge) while a filtered view was a two-up grid with page padding, so the same
+   page had two different layouts. Both now share this rule. */
+.browse-page .row__track,
 .browse-results__grid {
-  padding: 4px 4vw 10px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px 14px;
+  padding: 6px 4vw 22px;
   align-items: start;
+  overflow: visible;
+}
+
+.browse-page .row__track .card,
+.browse-results__grid .card {
+  width: auto;
+  flex: none;
+}
+
+/* No horizontal scrolling left to arrow through. */
+.browse-page .row__arrows {
+  display: none;
 }
 
 @media (min-width: 640px) {
+  .browse-page .row__track,
   .browse-results__grid {
     grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
     gap: 22px 18px;
@@ -3910,5 +3928,17 @@ body {
   .dot,
   .dot--active {
     width: 40px;
+  }
+}
+
+/* Both Browse states use the same 16px page padding on a phone; the desktop
+   keeps 4vw. Without this the carousel inherited 4vw and the results grid
+   inherited 16px from its own media rule, a 0.4px difference that still meant
+   two rules doing the same job. */
+@media (max-width: 860px) {
+  .browse-page .row__track,
+  .browse-results__grid {
+    padding-left: 16px;
+    padding-right: 16px;
   }
 }
