@@ -14,15 +14,16 @@
 //   useState        -> the payload and whether the filter sheet is open
 //   useEffect       -> refetch when any facet changes
 import { useEffect, useState } from "react";
+import { useDispatch } from "react-redux";
 import { useSearchParams } from "react-router-dom";
 import { browseTitles } from "../api/catalog";
 import { HeroBanner } from "../components/HeroBanner";
 import { TitleRow } from "../components/TitleRow";
 import { TitleCard } from "../components/TitleCard";
 import { useAuth } from "../hooks/useAuth";
-import { setWatchlist } from "../api/community";
 import { LoadingBar } from "../components/LoadingBar";
 import { withViewTransition } from "../hooks/useViewTransition";
+import { toggleWatchlistItem } from "../store/librarySlice";
 
 const FACETS = ["format", "demographic", "genre", "story"];
 const SORTS = [
@@ -37,6 +38,7 @@ export function BrowsePage({ onNeedAuth }) {
   const [loading, setLoading] = useState(true);
   const [sheetOpen, setSheetOpen] = useState(false);
   const { user } = useAuth();
+  const dispatch = useDispatch();
 
   const active = Object.fromEntries(FACETS.map((key) => [key, params.get(key) || ""]));
   const sort = params.get("sort") || "popularity";
@@ -102,24 +104,15 @@ export function BrowsePage({ onNeedAuth }) {
     writeParams(next);
   }
 
-  async function toggleWatchlist(item) {
+  // Before the store existed this function had to walk the whole payload and
+  // patch in_watchlist on every copy of the card. Now the store holds that flag
+  // once, so one dispatch is enough.
+  function toggleWatchlist(item, inList) {
     if (!user) {
       onNeedAuth();
       return;
     }
-    const result = await setWatchlist(item.id, item.in_watchlist ? "remove" : "add");
-    const patch = (items) =>
-      items.map((entry) => (entry.id === item.id ? { ...entry, in_watchlist: result.in_watchlist } : entry));
-    setData((current) =>
-      current
-        ? {
-            ...current,
-            hero: patch(current.hero),
-            items: patch(current.items),
-            rows: current.rows.map((row) => ({ ...row, items: patch(row.items) })),
-          }
-        : current
-    );
+    dispatch(toggleWatchlistItem({ titleId: item.id, inList, item }));
   }
 
   const groups = data?.groups || [];

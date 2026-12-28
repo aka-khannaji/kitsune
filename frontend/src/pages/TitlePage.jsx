@@ -4,17 +4,27 @@
 //
 // React concepts:
 //   useParams            -> the :slug from the URL
-//   useState             -> comments, live stats, my rating, watchlist flag
+//   useState             -> comments, live stats, and whether the trailer is open
 //   useEffect            -> copy the fetched title into local state once it arrives
 //   useLiveRoom          -> one socket for this title; incoming events update state
 //   useCallback          -> keep the event handler stable between renders
+//   useSelector          -> my rating and "in my list" come from the Redux store
+//   useDispatch          -> rating and watchlist writes go through the store too
 import { useCallback, useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import { useParams } from "react-router-dom";
 import { useTitle } from "../hooks/useTitle";
 import { LoadingBar } from "../components/LoadingBar";
 import { useAuth } from "../hooks/useAuth";
 import { useLiveRoom } from "../hooks/useLiveRoom";
-import { postComment, rateTitle, setWatchlist } from "../api/community";
+import { postComment } from "../api/community";
+import {
+  hydrateFromTitle,
+  saveRating,
+  selectIsInWatchlist,
+  selectMyRating,
+  toggleWatchlistItem,
+} from "../store/librarySlice";
 import { WatchProviders } from "../components/WatchProviders";
 import { RatingStars } from "../components/RatingStars";
 import { CommentThread } from "../components/CommentThread";
@@ -26,13 +36,18 @@ export function TitlePage({ onNeedAuth }) {
   const { slug } = useParams();
   const { title, loading, error } = useTitle(slug);
   const { user } = useAuth();
+  const dispatch = useDispatch();
 
   const [comments, setComments] = useState([]);
   const [stats, setStats] = useState({ rating_avg: 0, rating_count: 0, watchers: 0 });
-  const [myRating, setMyRating] = useState(null);
-  const [inWatchlist, setInWatchlist] = useState(false);
   // A second piece of local state: is the trailer overlay open?
   const [trailerOpen, setTrailerOpen] = useState(false);
+
+  // My rating and the "in my list" flag live in the Redux store, the same values
+  // the cards on other pages read. titleId is null until the fetch lands.
+  const titleId = title ? title.id : null;
+  const myRating = useSelector(selectMyRating(titleId));
+  const inWatchlist = useSelector(selectIsInWatchlist(titleId));
 
   // When the API response lands, seed the local state from it. This effect runs
   // again whenever a different title loads (slug change -> new `title` object).
@@ -40,9 +55,10 @@ export function TitlePage({ onNeedAuth }) {
     if (!title) return;
     setComments(title.comments.map((comment) => ({ ...comment, fresh: false })));
     setStats({ rating_avg: title.rating_avg, rating_count: title.rating_count, watchers: 0 });
-    setMyRating(title.my_rating);
-    setInWatchlist(title.in_watchlist);
-  }, [title]);
+    // This response already carries my rating and whether the title is in my
+    // list, so the store takes those two from here instead of asking again.
+    dispatch(hydrateFromTitle(title));
+  }, [title, dispatch]);
 
   // The tab title follows the title being looked at. The server writes the same
   // thing into the HTML for crawlers; see backend/app/meta.py.
@@ -77,9 +93,10 @@ export function TitlePage({ onNeedAuth }) {
       onNeedAuth();
       return;
     }
-    const result = await rateTitle(title.id, score);
-    setMyRating(result.my_rating);
-    setStats({ rating_avg: result.rating_avg, rating_count: result.rating_count, watchers: stats.watchers });
+    // .unwrap() gives the thunk's payload back as a normal promise: it throws on
+    // failure and returns the data on success, so the average can be refreshed.
+    const result = await dispatch(saveRating({ titleId: title.id, score })).unwrap();
+    setStats({ rating_avg: result.average, rating_count: result.count, watchers: stats.watchers });
   }
 
   async function handlePost(body) {
@@ -89,13 +106,22 @@ export function TitlePage({ onNeedAuth }) {
     );
   }
 
-  async function toggleWatchlist() {
+  function toggleWatchlist() {
     if (!user) {
       onNeedAuth();
       return;
     }
-    const result = await setWatchlist(title.id, inWatchlist ? "remove" : "add");
-    setInWatchlist(result.in_watchlist);
+    dispatch(toggleWatchlistItem({ titleId: title.id, inList: inWatchlist, item: title }));
+  }
+
+  // The "More like this" row had an empty handler before; it uses the same
+  // dispatch as every other card now.
+  function toggleSimilar(item, inList) {
+    if (!user) {
+      onNeedAuth();
+      return;
+    }
+    dispatch(toggleWatchlistItem({ titleId: item.id, inList, item }));
   }
 
   // A skeleton, not a blank page and not the previous title: clicking a card in
@@ -227,7 +253,7 @@ export function TitlePage({ onNeedAuth }) {
           <TitleRow
             row={{ key: "similar", title: "More like this", kind: "poster", items: title.similar }}
             signedIn={Boolean(user)}
-            onToggleWatchlist={() => {}}
+            onToggleWatchlist={toggleSimilar}
           />
         </div>
       )}

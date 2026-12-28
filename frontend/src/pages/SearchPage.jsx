@@ -6,13 +6,14 @@
 //   useEffect       -> fetch when the query changes, with a 250ms debounce so we
 //                      do not fire a request per keystroke
 import { useEffect, useState } from "react";
+import { useDispatch } from "react-redux";
 import { useSearchParams } from "react-router-dom";
 import { searchTitles } from "../api/catalog";
 import { TitleCard } from "../components/TitleCard";
 import { useAuth } from "../hooks/useAuth";
-import { setWatchlist } from "../api/community";
 import { LoadingBar } from "../components/LoadingBar";
 import { withViewTransition } from "../hooks/useViewTransition";
+import { toggleWatchlistItem } from "../store/librarySlice";
 
 const GENRES = ["Action", "Adventure", "Comedy", "Drama", "Fantasy", "Mystery", "Romance", "Sci-Fi", "Sports", "Supernatural", "Thriller"];
 
@@ -25,6 +26,7 @@ export function SearchPage({ onNeedAuth }) {
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
   const { user } = useAuth();
+  const dispatch = useDispatch();
 
   useEffect(() => {
     let cancelled = false;
@@ -50,15 +52,14 @@ export function SearchPage({ onNeedAuth }) {
     window.scrollTo({ top: 0, behavior: "auto" });
   }
 
-  async function toggleWatchlist(item) {
+  function toggleWatchlist(item, inList) {
     if (!user) {
       onNeedAuth();
       return;
     }
-    const result = await setWatchlist(item.id, item.in_watchlist ? "remove" : "add");
-    setResults((current) =>
-      current.map((entry) => (entry.id === item.id ? { ...entry, in_watchlist: result.in_watchlist } : entry))
-    );
+    // The card reads its tick from the store, so the results array no longer
+    // has to be patched by hand.
+    dispatch(toggleWatchlistItem({ titleId: item.id, inList, item }));
   }
 
   return (

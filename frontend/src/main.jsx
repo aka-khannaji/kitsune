@@ -1,13 +1,16 @@
 // src/main.jsx
 //
 // The entry file. React 18 mounts the tree with createRoot, BrowserRouter turns
-// the URL into routes, and AuthProvider wraps the app so every component can
-// read the logged-in user from context.
+// the URL into routes, AuthProvider wraps the app so every component can read
+// the logged-in user from context, and Provider hands every component the Redux
+// store (watchlist + ratings).
 import React from "react";
 import ReactDOM from "react-dom/client";
+import { Provider } from "react-redux";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import { AuthProvider } from "./hooks/useAuth";
+import { store } from "./store/store";
 import "./styles/app.css";
 
 // ?theme=leaf|sumi|ember lets you compare the three visual directions without a rebuild.
@@ -21,10 +24,12 @@ requestAnimationFrame(() => document.getElementById("shell")?.remove());
 
 root.render(
   <React.StrictMode>
-    <BrowserRouter>
-      <AuthProvider>
-        <App />
-      </AuthProvider>
-    </BrowserRouter>
+    <Provider store={store}>
+      <BrowserRouter>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </BrowserRouter>
+    </Provider>
   </React.StrictMode>
 );

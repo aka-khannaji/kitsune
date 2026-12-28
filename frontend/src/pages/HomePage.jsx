@@ -4,8 +4,10 @@
 //   custom hook (useHome)  -> data + loading + error, so this component only
 //                             decides what to render
 //   useAuth()              -> know whether to allow a watchlist click
-//   .map over rows         -> each row is its own component
+//   useDispatch()          -> the watchlist click goes to the Redux store now,
+//                             so the card's tick updates without a refetch
 import { Link } from "react-router-dom";
+import { useDispatch } from "react-redux";
 import { HeroBanner } from "../components/HeroBanner";
 import { TitleRow } from "../components/TitleRow";
 import { SkeletonHome } from "../components/SkeletonHome";
@@ -13,21 +15,23 @@ import { AskBand } from "../components/AskBand";
 import { AiringBand } from "../components/AiringBand";
 import { useHome } from "../hooks/useHome";
 import { useAuth } from "../hooks/useAuth";
-import { setWatchlist } from "../api/community";
+import { toggleWatchlistItem } from "../store/librarySlice";
 
 const GENRES = ["Action", "Adventure", "Comedy", "Drama", "Fantasy", "Mystery", "Romance", "Sci-Fi", "Slice of Life", "Sports", "Supernatural", "Thriller"];
 
 export function HomePage({ onNeedAuth }) {
   const { data, loading, error, reload } = useHome();
   const { user } = useAuth();
+  const dispatch = useDispatch();
 
-  async function toggleWatchlist(item) {
+  function toggleWatchlist(item, inList) {
     if (!user) {
       onNeedAuth();
       return;
     }
-    await setWatchlist(item.id, item.in_watchlist ? "remove" : "add");
-    reload(); // re-fetch so the ✓ state and the "My list" row both update
+    // One dispatch. The store updates, every card of this title re-renders with
+    // the new tick, and the My list page is already correct when you open it.
+    dispatch(toggleWatchlistItem({ titleId: item.id, inList, item }));
   }
 
   // First paint: keep the page's shape with a skeleton instead of a blank flash.

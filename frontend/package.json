@@ -11,8 +11,10 @@
     "icons": "python3 scripts/make-icons.py"
   },
   "dependencies": {
+    "@reduxjs/toolkit": "^2.17.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "react-redux": "^9.3.3",
     "react-router-dom": "^6.26.2"
   },
   "devDependencies": {

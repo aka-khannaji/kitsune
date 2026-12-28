@@ -14,11 +14,18 @@
 //     leave the tab order while they are invisible. Focusing the card (its
 //     poster link or its title link) brings the overlay back, so a keyboard
 //     user can still reach the actions.
+//
+// One value does not come from props: the "in my list" flag is read from the
+// Redux store, so a click on one card updates every card of that title.
 import { useState } from "react";
+import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
+import { selectIsInWatchlist } from "../store/librarySlice";
 
 export function TitleCard({ item, variant = "poster", rank, onToggleWatchlist, signedIn }) {
   const [hovered, setHovered] = useState(false);
+  // useSelector runs this small selector against the store on every render.
+  const inList = useSelector(selectIsInWatchlist(item.id));
   const meta = [item.year || null, item.episodes ? `${item.episodes} ep` : item.format || null]
     .filter(Boolean)
     .join(" · ");
@@ -69,14 +76,16 @@ export function TitleCard({ item, variant = "poster", rank, onToggleWatchlist, s
               </Link>
               <button
                 type="button"
-                className={item.in_watchlist ? "icon-btn icon-btn--on" : "icon-btn"}
-                aria-label={item.in_watchlist ? "Remove from my list" : "Add to my list"}
+                className={inList ? "icon-btn icon-btn--on" : "icon-btn"}
+                aria-label={inList ? "Remove from my list" : "Add to my list"}
                 onClick={(event) => {
                   event.preventDefault();
-                  onToggleWatchlist && onToggleWatchlist(item);
+                  // The parent page owns the sign-in check and the dispatch;
+                  // it gets the current state too, so it never has to guess.
+                  onToggleWatchlist && onToggleWatchlist(item, inList);
                 }}
               >
-                {item.in_watchlist ? "✓" : "+"}
+                {inList ? "✓" : "+"}
               </button>
             </div>
             <p className="card__info-rating">
