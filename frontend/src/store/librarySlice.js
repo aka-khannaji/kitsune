@@ -20,7 +20,6 @@
 //   useSelector      -> reads one piece of the store inside a component
 //   useDispatch      -> gives a component the function that sends an action
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
-import { apolloClient } from "../graphql/client";
 import {
   CLEAR_RATING_MUTATION,
   RATE_TITLE_MUTATION,
@@ -31,10 +30,15 @@ import {
 // The library slice talks to the GraphQL endpoint. It used to call four REST
 // routes; the four operations below are the same four writes, and the shape the
 // store keeps did not change. Nothing else in the app had to know.
+//
+// `import("../graphql/client")` is a dynamic import: it returns a promise, and
+// Vite puts Apollo in a separate file that is downloaded the first time one of
+// these thunks runs. A static import would drag Apollo into the first download.
 
 // The `watchlist` query -> the titles this person saved, newest first.
 // Dispatch it when we learn who is signed in (see hooks/useAuth.jsx).
 export const loadWatchlist = createAsyncThunk("library/loadWatchlist", async () => {
+  const { apolloClient } = await import("../graphql/client");
   const { data } = await apolloClient.query({
     query: WATCHLIST_QUERY,
     fetchPolicy: "network-only", // always fresh: another tab may have changed it
@@ -48,6 +52,7 @@ export const loadWatchlist = createAsyncThunk("library/loadWatchlist", async () 
 export const toggleWatchlistItem = createAsyncThunk(
   "library/toggleWatchlistItem",
   async ({ titleId, inList, item }) => {
+    const { apolloClient } = await import("../graphql/client");
     const { data } = await apolloClient.mutate({
       mutation: SET_WATCHLIST_MUTATION,
       variables: { titleId, action: inList ? "remove" : "add" },
@@ -58,6 +63,7 @@ export const toggleWatchlistItem = createAsyncThunk(
 
 // The `rateTitle` mutation -> the server returns the new average.
 export const saveRating = createAsyncThunk("library/saveRating", async ({ titleId, score }) => {
+  const { apolloClient } = await import("../graphql/client");
   const { data } = await apolloClient.mutate({
     mutation: RATE_TITLE_MUTATION,
     variables: { titleId, score },
@@ -73,6 +79,7 @@ export const saveRating = createAsyncThunk("library/saveRating", async ({ titleI
 
 // The `clearRating` mutation -> forget my score for this title.
 export const removeRating = createAsyncThunk("library/removeRating", async ({ titleId }) => {
+  const { apolloClient } = await import("../graphql/client");
   await apolloClient.mutate({ mutation: CLEAR_RATING_MUTATION, variables: { titleId } });
   return { titleId };
 });

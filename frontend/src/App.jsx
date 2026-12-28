@@ -7,7 +7,7 @@
 //
 // The sign-in modal lives at this level because three different pages can ask
 // for it. They receive one function, onNeedAuth, as a prop.
-import { useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { NavBar } from "./components/NavBar";
@@ -20,7 +20,6 @@ import { ScrollToTop } from "./components/ScrollToTop";
 import { prefersReducedMotion } from "./hooks/useViewTransition";
 import { AuthPanel } from "./components/AuthPanel";
 import { HomePage } from "./pages/HomePage";
-import { TitlePage } from "./pages/TitlePage";
 import { BrowsePage } from "./pages/BrowsePage";
 import { AiringPage } from "./pages/AiringPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
@@ -28,6 +27,12 @@ import { SearchPage } from "./pages/SearchPage";
 import { MyListPage } from "./pages/MyListPage";
 import { AskPage } from "./pages/AskPage";
 import { useAuth } from "./hooks/useAuth";
+
+// React concept: lazy() keeps a route out of the main bundle. React downloads
+// the file the first time the route renders, and Suspense says what to show
+// while it arrives. Only the title page uses GraphQL, so only this route pulls
+// Apollo in.
+const TitlePageRoute = lazy(() => import("./pages/TitlePageRoute"));
 
 // The tab title. The server writes the same titles into the HTML for crawlers
 // (backend/app/meta.py); this keeps the tab honest after a client-side
@@ -88,7 +93,14 @@ function App() {
       <div className="route-fade" key={shownLocation.pathname}>
       <Routes location={shownLocation}>
         <Route path="/" element={<HomePage onNeedAuth={onNeedAuth} />} />
-        <Route path="/title/:slug" element={<TitlePage onNeedAuth={onNeedAuth} />} />
+        <Route
+          path="/title/:slug"
+          element={
+            <Suspense fallback={<div className="page-loading">Loading…</div>}>
+              <TitlePageRoute onNeedAuth={onNeedAuth} />
+            </Suspense>
+          }
+        />
         <Route path="/browse" element={<BrowsePage onNeedAuth={onNeedAuth} />} />
         <Route path="/airing" element={<AiringPage />} />
         <Route path="/search" element={<SearchPage onNeedAuth={onNeedAuth} />} />
