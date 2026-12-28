@@ -1187,6 +1187,66 @@ def needs_clarifying(filters: Filters, question: str) -> bool:
     return len(question.split()) <= 6
 
 
+def _normalise_title(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", (text or "").lower()).strip()
+
+
+async def attach_catalogue_links(session: AsyncSession, picks: list[dict]) -> None:
+    """Point each pick at our own title page when the catalogue has the show.
+
+    AniList ids are the first key; a normalised title plus year is the fallback
+    for rows seeded before an id was stored. A pick that matches gets slug and
+    url = /title/<slug>. A pick that does not keeps the AniList URL and is
+    marked in_catalogue = False, so the card can say where it is sending you
+    instead of leaving the site silently.
+    """
+    if not picks:
+        return
+
+    try:
+        await _attach_catalogue_links(session, picks)
+    except Exception as exc:  # a join failure must never lose an answer
+        print(f"[ask] catalogue join failed: {type(exc).__name__}: {exc}", flush=True)
+        for pick in picks:
+            pick.setdefault("slug", "")
+            pick.setdefault("in_catalogue", False)
+
+
+async def _attach_catalogue_links(session: AsyncSession, picks: list[dict]) -> None:
+    ids = [str(pick.get("id")) for pick in picks if isinstance(pick.get("id"), int) and pick["id"] > 0]
+    slugs_by_source: dict[str, str] = {}
+    if ids:
+        rows = (
+            await session.execute(
+                select(Title.source_id, Title.slug).where(
+                    Title.source == "anilist", Title.source_id.in_(ids)
+                )
+            )
+        ).all()
+        slugs_by_source = {source_id: slug for source_id, slug in rows}
+
+    unmatched = [pick for pick in picks if slugs_by_source.get(str(pick.get("id"))) is None]
+    by_title: dict[tuple[str, int | None], str] = {}
+    if unmatched:
+        years = {pick.get("year") for pick in unmatched if pick.get("year")}
+        rows = (
+            await session.execute(select(Title.title, Title.year, Title.slug).where(Title.year.in_(years)))
+        ).all() if years else []
+        by_title = {(_normalise_title(title), year): slug for title, year, slug in rows}
+
+    for pick in picks:
+        slug = slugs_by_source.get(str(pick.get("id")))
+        if slug is None:
+            slug = by_title.get((_normalise_title(pick.get("title")), pick.get("year")))
+        if slug:
+            pick["slug"] = slug
+            pick["url"] = f"/title/{slug}"
+            pick["in_catalogue"] = True
+        else:
+            pick["slug"] = ""
+            pick["in_catalogue"] = False
+
+
 def pick_from_result(item: dict, reason: str) -> dict:
     """One pick for the browser, built only from the tool's own fields."""
     return {
@@ -1441,7 +1501,13 @@ async def ask_stream(session: AsyncSession, question: str, user=None):
     cached = None if profile.has_signal else await cached_answer(session, question)
     if cached is not None:
         remaining = await _remaining_for(session, chain)
-        yield {"type": "done", "answer": {**cached.answer, "mode": "cache", "remaining": remaining}}
+        # Stored answers were saved before picks carried a catalogue link, so
+        # the join runs again here rather than being frozen into the cache.
+        stored = dict(cached.answer)
+        stored_picks = [dict(pick) for pick in stored.get("picks") or []]
+        await attach_catalogue_links(session, stored_picks)
+        stored["picks"] = stored_picks
+        yield {"type": "done", "answer": {**stored, "mode": "cache", "remaining": remaining}}
         return
 
     filters = parse_question(question)
@@ -1617,6 +1683,7 @@ async def ask_stream(session: AsyncSession, question: str, user=None):
             note_provider_result(provider, False, "reply matched no result id")
             continue
 
+        await attach_catalogue_links(session, picks)
         note_provider_result(provider, True)
         result_payload = {
             "mode": "model",

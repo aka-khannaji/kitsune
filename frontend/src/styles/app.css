@@ -4194,3 +4194,18 @@ select {
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
+
+/* A pick that has no page here leaves for AniList; say so on the card rather
+   than sending the reader off the site silently. */
+.ask-pick__offsite {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+}

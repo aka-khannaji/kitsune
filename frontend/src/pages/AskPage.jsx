@@ -38,7 +38,7 @@ export function AskPage() {
   const [params, setParams] = useSearchParams();
   const query = params.get("q") || "";
   const [text, setText] = useState(query);
-  const { answer, streamedIntro, status, loading, error, ask } = useAskKitsune();
+  const { answer, streamedIntro, loading, error, ask } = useAskKitsune();
   const online = useOnline();
 
   // One effect, keyed on the URL question: opening /ask?q=... runs it, and
@@ -176,7 +176,10 @@ export function AskPage() {
               {sourceSites(answer.picks).length > 0
                 ? `, checked on ${sourceSites(answer.picks).join(", ")}`
                 : ""}
-              .
+              .{" "}
+              {answer.picks.some((pick) => pick.in_catalogue === false)
+                ? "Picks we have a page for open here; the rest are marked on AniList."
+                : "Every pick opens its own page here."}
             </p>
           )}
 
@@ -195,11 +198,7 @@ export function AskPage() {
         </p>
       )}
 
-      {status && status.primary && (
-        <p className="ask-page__status">
-          Every pick comes from the catalogue, with a reason you can check on its page.
-        </p>
-      )}
+
     </main>
   );
 }

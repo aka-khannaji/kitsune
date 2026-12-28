@@ -43,6 +43,7 @@ export function AskPickCard({ pick, index = 0 }) {
           {pick.year || "—"} · {pick.episodes ? `${pick.episodes} ep` : pick.format || "Series"}
           {pick.score ? ` · ${pick.score.toFixed(1)} ★` : ""}
           {pick.free ? " · Free to watch" : ""}
+          {isExternal(href) ? <span className="ask-pick__offsite">on AniList</span> : null}
         </p>
         {pick.why ? <p className="ask-pick__why">{pick.why}</p> : null}
         {pick.reason ? <p className="ask-pick__reason">{pick.reason}</p> : null}
