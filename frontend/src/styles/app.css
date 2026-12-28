@@ -4093,3 +4093,16 @@ body {
 select {
   min-height: 44px;
 }
+
+/* 26. the search page has a heading --------------------------------------
+   /search was a field, a strip of chips and a bare count line: no h1 or h2
+   anywhere on the page. The count line now reads as a result summary and is
+   announced when it changes. */
+.search-page__head {
+  padding: 0 0 10px;
+}
+
+.search-page__head h1 {
+  font-size: 1.6rem;
+  margin-bottom: 4px;
+}

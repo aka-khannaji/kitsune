@@ -97,11 +97,18 @@ export function SearchPage({ onNeedAuth }) {
         )}
       </div>
 
-      <p className="muted search-page__count">
-        {loading
-          ? "Searching…"
-          : `${results.length} titles${genre ? ` in ${genre}` : ""}${freeOnly ? " free to watch" : ""}${query ? ` for "${query}"` : ""}`}
-      </p>
+      <header className="page-head search-page__head">
+        <h1>Search</h1>
+        <p className="muted search-page__count" role="status">
+          {loading
+            ? "Searching…"
+            : results.length === 0
+              ? query
+                ? `Nothing matches “${query}”`
+                : "Nothing matches those filters"
+              : `${results.length} ${results.length === 1 ? "title" : "titles"}${genre ? ` in ${genre}` : ""}${freeOnly ? " free to watch" : ""}${query ? ` matching “${query}”` : ""}`}
+        </p>
+      </header>
 
       <div className="grid">
         {results.map((item) => (
