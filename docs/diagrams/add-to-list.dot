@@ -1,0 +1,22 @@
+digraph add_to_list {
+  rankdir=TB;
+  dpi=170;
+  bgcolor="white";
+  nodesep=0.22;
+  ranksep=0.20;
+  node [shape=box, style="rounded,filled", fillcolor="#f6f2ea", color="#c9bda6", fontname="Helvetica", fontsize=17, margin="0.12,0.06", penwidth=1.5];
+  edge [color="#8a7f6a", fontname="Helvetica", fontsize=13, penwidth=1.4, arrowsize=0.7];
+
+  click    [label="Tap + on a card\nTitleCard.jsx:85"];
+  dispatch [label="dispatch(toggleWatchlistItem)\nlibrarySlice.js:52", fillcolor="#e8f0e6"];
+  mutate   [label="mutation setWatchlist\ndocuments.js:110", fillcolor="#e8f0e6"];
+  server   [label="resolver writes the row\ngraphql_api.py:545", fillcolor="#eef3f8"];
+  reducer  [label="fulfilled: store updated\nlibrarySlice.js:127", fillcolor="#e8f0e6"];
+  readers  [label="every useSelector re-renders\nno refetch"];
+
+  click -> dispatch [label="click"];
+  dispatch -> mutate [label="Apollo, on demand"];
+  mutate -> server [label="POST"];
+  server -> reducer [label="response"];
+  reducer -> readers [label="store changed"];
+}

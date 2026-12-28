@@ -1,0 +1,22 @@
+digraph open_title_page {
+  rankdir=TB;
+  dpi=170;
+  bgcolor="white";
+  nodesep=0.22;
+  ranksep=0.20;
+  node [shape=box, style="rounded,filled", fillcolor="#f6f2ea", color="#c9bda6", fontname="Helvetica", fontsize=17, margin="0.12,0.06", penwidth=1.5];
+  edge [color="#8a7f6a", fontname="Helvetica", fontsize=13, penwidth=1.4, arrowsize=0.7];
+
+  url      [label="URL /title/:slug\nApp.jsx:97"];
+  lazy     [label="lazy chunk: route + Apollo\nApp.jsx:35", fillcolor="#eef3f8"];
+  provider [label="ApolloProvider + useQuery\ndocuments.js:26", fillcolor="#eef3f8"];
+  server   [label="resolver, then cache by id\ngraphql_api.py:479", fillcolor="#eef3f8"];
+  map      [label="toTitleView maps the answer\nuseTitle.js:19", fillcolor="#e8f0e6"];
+  effect   [label="effect hydrates, page renders\nTitlePage.jsx:54"];
+
+  url -> lazy [label="route matches"];
+  lazy -> provider [label="chunk ready"];
+  provider -> server [label="variables {slug}"];
+  server -> map [label="data"];
+  map -> effect [label="title object"];
+}
