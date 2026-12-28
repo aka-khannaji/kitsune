@@ -3963,3 +3963,45 @@ body {
     transform: none !important;
   }
 }
+
+/* 24. card tilt and the light sweep --------------------------------------
+   Three and a half degrees of lean and a highlight that follows the pointer.
+   Pointer-driven, so a touch device never sees it; prefers-reduced-motion
+   turns both off. */
+.card__stack {
+  position: relative;
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 0.25s ease;
+  transform-style: preserve-3d;
+}
+
+.card__sweep {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: 14px;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    220px circle at var(--sweep-x, 50%) var(--sweep-y, 50%),
+    rgba(255, 255, 255, 0.16),
+    rgba(255, 255, 255, 0.04) 40%,
+    transparent 62%
+  );
+  transition: opacity 0.25s ease;
+}
+
+.card:hover .card__sweep,
+.card:focus-within .card__sweep {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card__stack {
+    transform: none;
+  }
+
+  .card__sweep {
+    display: none;
+  }
+}

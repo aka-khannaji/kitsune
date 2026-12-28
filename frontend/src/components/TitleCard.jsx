@@ -17,13 +17,44 @@
 //
 // One value does not come from props: the "in my list" flag is read from the
 // Redux store, so a click on one card updates every card of that title.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import { selectIsInWatchlist } from "../store/librarySlice";
 
 export function TitleCard({ item, variant = "poster", rank, onToggleWatchlist, signedIn }) {
   const [hovered, setHovered] = useState(false);
+  const cardRef = useRef(null);
+
+  // Card tilt: the poster leans a few degrees toward the pointer and a soft
+  // highlight follows it. Mouse only (a touch has no hover to tilt against),
+  // off entirely under prefers-reduced-motion, and written straight to the
+  // element's CSS variables so a pointer move never re-renders React.
+  const onPointerMove = (event) => {
+    const el = cardRef.current;
+    if (!el || event.pointerType !== "mouse") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const rect = el.getBoundingClientRect();
+    const px = (event.clientX - rect.left) / rect.width;
+    const py = (event.clientY - rect.top) / rect.height;
+    el.style.setProperty("--tilt-y", `${((px - 0.5) * 7).toFixed(2)}deg`);
+    el.style.setProperty("--tilt-x", `${((0.5 - py) * 7).toFixed(2)}deg`);
+    el.style.setProperty("--sweep-x", `${(px * 100).toFixed(1)}%`);
+    el.style.setProperty("--sweep-y", `${(py * 100).toFixed(1)}%`);
+  };
+
+  const onPointerLeave = () => {
+    const el = cardRef.current;
+    setHovered(false);
+    if (!el) return;
+    el.style.setProperty("--tilt-y", "0deg");
+    el.style.setProperty("--tilt-x", "0deg");
+  };
+
+  const onPointerEnter = (event) => {
+    setHovered(true);
+    onPointerMove(event);
+  };
   // useSelector runs this small selector against the store on every render.
   const inList = useSelector(selectIsInWatchlist(item.id));
   const meta = [item.year || null, item.episodes ? `${item.episodes} ep` : item.format || null]
@@ -33,13 +64,16 @@ export function TitleCard({ item, variant = "poster", rank, onToggleWatchlist, s
   return (
     <article
       className={`card card--${variant}`}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      ref={cardRef}
+      onPointerEnter={onPointerEnter}
+      onPointerMove={onPointerMove}
+      onPointerLeave={onPointerLeave}
       style={{ "--accent": item.accent || "#ff3d5a" }}
     >
       {variant === "ranked" && <span className="card__rank">{rank}</span>}
 
       <div className="card__stack">
+        <span className="card__sweep" aria-hidden="true" />
         <div className="card__media">
           <Link to={`/title/${item.slug}`} className="card__link" aria-label={item.title}>
             <div className="card__poster">
