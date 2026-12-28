@@ -3821,3 +3821,22 @@ body {
 .browse-page {
   padding-top: calc(var(--header-h) + 20px);
 }
+
+/* The airing calendar uses the window on a desktop instead of a 760px column
+   with a single file of rows down the middle. */
+@media (min-width: 861px) {
+  .airing-page {
+    max-width: 1180px;
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+
+  .airing-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .airing-page .airing-plain {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 28px;
+  }
+}

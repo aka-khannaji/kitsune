@@ -93,6 +93,8 @@ export function AiringPage() {
   }
 
   const daysWithEpisodes = (data.days || []).filter((day) => day.episodes.length > 0);
+  const listedSlugs = new Set((data.next_up || []).map((episode) => episode.slug));
+  const airingElsewhere = (data.airing || []).filter((item) => !listedSlugs.has(item.slug));
 
   return (
     <main className="airing-page">
@@ -132,11 +134,13 @@ export function AiringPage() {
         </section>
       )}
 
-      {data.airing.length > 0 && (
+      {/* Only titles whose next episode is not already in "Next up": the same
+          two shows used to appear in both lists, one directly under the other. */}
+      {airingElsewhere.length > 0 && (
         <section className="airing-section">
           <h2 className="airing-section__title">Still airing</h2>
           <ul className="airing-plain">
-            {data.airing.map((item) => (
+            {airingElsewhere.map((item) => (
               <TitleLine key={item.slug} item={item} />
             ))}
           </ul>
