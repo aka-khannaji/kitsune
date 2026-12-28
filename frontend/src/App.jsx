@@ -7,8 +7,8 @@
 //
 // The sign-in modal lives at this level because three different pages can ask
 // for it. They receive one function, onNeedAuth, as a prop.
-import { useState } from "react";
-import { Route, Routes } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Route, Routes, useLocation } from "react-router-dom";
 import { NavBar } from "./components/NavBar";
 import { Footer } from "./components/Footer";
 import { LiveActivity } from "./components/LiveActivity";
@@ -21,6 +21,26 @@ import { MyListPage } from "./pages/MyListPage";
 import { AskPage } from "./pages/AskPage";
 import { useAuth } from "./hooks/useAuth";
 
+// The tab title. The server writes the same titles into the HTML for crawlers
+// (backend/app/meta.py); this keeps the tab honest after a client-side
+// navigation, which never reloads the document.
+const ROUTE_TITLES = {
+  "/": "Kitsune - anime streaming",
+  "/browse": "Browse anime by category - Kitsune",
+  "/search": "Search anime - Kitsune",
+  "/ask": "Ask Kitsune - describe what you want to watch",
+  "/my-list": "My list - Kitsune",
+};
+
+function RouteTitle() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const title = ROUTE_TITLES[pathname];
+    if (title) document.title = title;
+  }, [pathname]);
+  return null;
+}
+
 function App() {
   const [authOpen, setAuthOpen] = useState(false);
   const { signIn } = useAuth();
@@ -29,6 +49,7 @@ function App() {
 
   return (
     <div className="app">
+      <RouteTitle />
       <NavBar onOpenAuth={onNeedAuth} />
 
       <Routes>

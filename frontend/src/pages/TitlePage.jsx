@@ -43,6 +43,12 @@ export function TitlePage({ onNeedAuth }) {
     setInWatchlist(title.in_watchlist);
   }, [title]);
 
+  // The tab title follows the title being looked at. The server writes the same
+  // thing into the HTML for crawlers; see backend/app/meta.py.
+  useEffect(() => {
+    if (title) document.title = `${title.title}${title.year ? ` (${title.year})` : ""} - Kitsune`;
+  }, [title]);
+
   // One handler for every socket event on this title's room.
   const handleEvent = useCallback((event) => {
     if (event.type === "comment.created") {

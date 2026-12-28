@@ -5,13 +5,17 @@ import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from . import meta
 from .config import settings
-from .db import Base, engine, pool_snapshot
+from .db import Base, engine, get_session, pool_snapshot
+from .models import Title
 from .realtime import manager
 from .routers import assistant, auth, catalog, community, leads, ws
 
@@ -179,13 +183,75 @@ if (DIST / "index.html").exists():
 
     INDEX_HTML = build_index_html()
 
+    @app.get("/robots.txt", include_in_schema=False)
+    async def robots_txt(request: Request):
+        base = str(request.base_url).rstrip("/")
+        return PlainTextResponse(meta.robots_txt(base), headers={"Cache-Control": "public, max-age=3600"})
+
+    @app.get("/sitemap.xml", include_in_schema=False)
+    async def sitemap_xml(request: Request, session: AsyncSession = Depends(get_session)):
+        base = str(request.base_url).rstrip("/")
+        rows = await session.execute(select(Title.slug).order_by(Title.popularity.desc().nullslast()))
+        slugs = [slug for (slug,) in rows.all()]
+        return Response(
+            meta.sitemap_xml(base, slugs),
+            media_type="application/xml",
+            headers={"Cache-Control": "public, max-age=3600"},
+        )
+
+    ICON_DIR = Path(settings.media_dir)
+
+    @app.get("/favicon.ico", include_in_schema=False)
+    async def favicon():
+        icon = ICON_DIR / "favicon-32.png"
+        if icon.is_file():
+            return FileResponse(icon, media_type="image/png")
+        return Response(status_code=204)
+
+    @app.get("/apple-touch-icon.png", include_in_schema=False)
+    async def apple_touch_icon():
+        icon = ICON_DIR / "apple-touch-icon.png"
+        if icon.is_file():
+            return FileResponse(icon, media_type="image/png")
+        return Response(status_code=204)
+
     @app.get("/{full_path:path}", include_in_schema=False)
-    async def spa(full_path: str):
-        """Single-page-app fallback: any non-API path returns index.html so
-        /title/vinland-saga works on a hard refresh."""
+    async def spa(full_path: str, request: Request, session: AsyncSession = Depends(get_session)):
+        """Single-page-app fallback.
+
+        Every route gets the same bundle, but not the same <head>: a crawler
+        building a link preview never runs the JavaScript, so the title, the
+        description, the Open Graph image and the JSON-LD are written into the
+        HTML here, per route, before it leaves the server.
+        """
         candidate = DIST / full_path
         if full_path and candidate.is_file():
             return FileResponse(candidate)
-        return HTMLResponse(INDEX_HTML, headers={"Cache-Control": "no-cache"})
+
+        base = str(request.base_url).rstrip("/")
+        path = "/" + full_path.strip("/") if full_path.strip("/") else "/"
+        status = 200
+        parts = [piece for piece in path.split("/") if piece]
+
+        if len(parts) == 2 and parts[0] == "title":
+            title = (
+                await session.execute(select(Title).where(Title.slug == parts[1]))
+            ).scalars().first()
+            if title is None:
+                page = meta.page_for_missing(path, base)
+                status = 404
+            else:
+                page = meta.page_for_title(title, base)
+        elif path in meta.STATIC_PAGES:
+            page = meta.page_for_static(path, base)
+        else:
+            page = meta.page_for_missing(path, base)
+            status = 404
+
+        return HTMLResponse(
+            meta.inject(INDEX_HTML, page, base),
+            status_code=status,
+            headers={"Cache-Control": "no-cache"},
+        )
 
 
