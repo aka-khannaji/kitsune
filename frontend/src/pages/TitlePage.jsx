@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useTitle } from "../hooks/useTitle";
+import { LoadingBar } from "../components/LoadingBar";
 import { useAuth } from "../hooks/useAuth";
 import { useLiveRoom } from "../hooks/useLiveRoom";
 import { postComment, rateTitle, setWatchlist } from "../api/community";
@@ -97,7 +98,29 @@ export function TitlePage({ onNeedAuth }) {
     setInWatchlist(result.in_watchlist);
   }
 
-  if (loading && !title) return <div className="page-loading">Loading…</div>;
+  // A skeleton, not a blank page and not the previous title: clicking a card in
+  // "More like this" used to leave the old page on screen until the new one
+  // arrived, which read as a dead click.
+  if (loading && !title) {
+    return (
+      <>
+        <LoadingBar active />
+        <main className="title-page title-skeleton" aria-busy="true">
+          <div className="title-skeleton__banner" />
+          <div className="title-skeleton__body">
+            <div className="title-skeleton__poster" />
+            <div className="title-skeleton__lines">
+              <div className="sk-line sk-line--title" />
+              <div className="sk-line sk-line--meta" />
+              <div className="sk-line sk-line--text" />
+              <div className="sk-line sk-line--text" />
+              <div className="sk-line sk-line--short" />
+            </div>
+          </div>
+        </main>
+      </>
+    );
+  }
   if (error) return <div className="page-loading">Could not load this title: {error}</div>;
   if (!title) return null;
 

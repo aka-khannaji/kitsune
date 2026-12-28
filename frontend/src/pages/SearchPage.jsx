@@ -11,6 +11,8 @@ import { searchTitles } from "../api/catalog";
 import { TitleCard } from "../components/TitleCard";
 import { useAuth } from "../hooks/useAuth";
 import { setWatchlist } from "../api/community";
+import { LoadingBar } from "../components/LoadingBar";
+import { withViewTransition } from "../hooks/useViewTransition";
 
 const GENRES = ["Action", "Adventure", "Comedy", "Drama", "Fantasy", "Mystery", "Romance", "Sci-Fi", "Sports", "Supernatural", "Thriller"];
 
@@ -44,7 +46,8 @@ export function SearchPage({ onNeedAuth }) {
 
   function submit(event) {
     event.preventDefault();
-    setParams(text.trim() ? { q: text.trim() } : {});
+    withViewTransition(() => setParams(text.trim() ? { q: text.trim() } : {}));
+    window.scrollTo({ top: 0, behavior: "auto" });
   }
 
   async function toggleWatchlist(item) {
@@ -60,6 +63,7 @@ export function SearchPage({ onNeedAuth }) {
 
   return (
     <main className="search-page">
+      <LoadingBar active={loading} />
       <form className="search-page__bar" onSubmit={submit}>
         <input value={text} onChange={(event) => setText(event.target.value)} placeholder="Search by title…" />
         <button type="submit" className="btn btn--primary">

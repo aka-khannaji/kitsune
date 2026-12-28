@@ -3677,3 +3677,129 @@ body {
     max-width: none;
   }
 }
+
+/* 21. transitions, the loading bar, and a page that starts at the top -----
+   Content used to swap with no signal: clicking a related title changed the
+   page but left the scroll where it was, and a filter change replaced the
+   results under the reader's finger.
+
+   Now: a route change and an in-place swap both cross-fade through the
+   browser's View Transitions API (native, no bundle weight), a thin bar under
+   the header appears if loading takes more than 180ms, and navigation resets
+   the scroll. Only opacity and transform animate - nothing here touches
+   height, width or position, so there is no layout thrash. */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root) {
+  animation: vt-fade-out 160ms ease both;
+}
+
+::view-transition-new(root) {
+  animation: vt-fade-in 220ms ease both;
+}
+
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+    transform: scale(0.995);
+  }
+}
+
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+    transform: scale(1.004);
+  }
+}
+
+/* The fallback for browsers without the API: the new content fades in. The old
+   content cannot be animated there, so it is replaced instantly. */
+.route-fade {
+  animation: route-fade-in 220ms ease both;
+}
+
+@keyframes route-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.loading-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: var(--header-h);
+  height: 2px;
+  z-index: 55;
+  background: rgba(255, 138, 61, 0.18);
+  overflow: hidden;
+}
+
+.loading-bar span {
+  display: block;
+  width: 40%;
+  height: 100%;
+  background: var(--accent-2);
+  animation: loading-slide 1s ease-in-out infinite;
+}
+
+@keyframes loading-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(350%);
+  }
+}
+
+/* The title page skeleton: the same shape as the real page, so the swap does
+   not jump. */
+.title-skeleton {
+  padding-bottom: 40px;
+}
+
+.title-skeleton__banner {
+  height: 42vh;
+  min-height: 240px;
+  background: linear-gradient(100deg, rgba(255, 236, 214, 0.05) 20%, rgba(255, 236, 214, 0.11) 40%, rgba(255, 236, 214, 0.05) 60%);
+  background-size: 220% 100%;
+  animation: sk-shimmer 1.4s ease-in-out infinite;
+}
+
+.title-skeleton__body {
+  display: flex;
+  gap: 18px;
+  padding: 18px 16px 0;
+}
+
+.title-skeleton__poster {
+  flex: 0 0 auto;
+  width: 120px;
+  aspect-ratio: 2 / 3;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.title-skeleton__lines {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* No fade, no slide, no shimmer: the swap is instant. */
+  .route-fade,
+  .title-skeleton__banner,
+  .loading-bar span {
+    animation: none;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}

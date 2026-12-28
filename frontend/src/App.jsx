@@ -7,7 +7,8 @@
 //
 // The sign-in modal lives at this level because three different pages can ask
 // for it. They receive one function, onNeedAuth, as a prop.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { NavBar } from "./components/NavBar";
 import { TabBar } from "./components/TabBar";
@@ -15,6 +16,8 @@ import { Footer } from "./components/Footer";
 import { LiveActivity } from "./components/LiveActivity";
 import { OfflineBanner } from "./components/OfflineBanner";
 import { UpdateToast } from "./components/UpdateToast";
+import { ScrollToTop } from "./components/ScrollToTop";
+import { prefersReducedMotion } from "./hooks/useViewTransition";
 import { AuthPanel } from "./components/AuthPanel";
 import { HomePage } from "./pages/HomePage";
 import { TitlePage } from "./pages/TitlePage";
@@ -50,16 +53,40 @@ function RouteTitle() {
 function App() {
   const [authOpen, setAuthOpen] = useState(false);
   const { signIn } = useAuth();
+  const location = useLocation();
+  // The route that is actually on screen. It lags behind `location` for the
+  // length of one cross-fade, so the outgoing page can be snapshotted before
+  // the incoming one replaces it.
+  const [shownLocation, setShownLocation] = useState(location);
+  const transitioning = useRef(false);
+
+  useEffect(() => {
+    if (location.pathname === shownLocation.pathname && location.search === shownLocation.search) return;
+    const canAnimate = typeof document.startViewTransition === "function" && !prefersReducedMotion();
+    if (!canAnimate || transitioning.current) {
+      setShownLocation(location);
+      return;
+    }
+    transitioning.current = true;
+    const transition = document.startViewTransition(() => {
+      flushSync(() => setShownLocation(location));
+    });
+    transition.finished.finally(() => {
+      transitioning.current = false;
+    });
+  }, [location, shownLocation.pathname, shownLocation.search]);
 
   const onNeedAuth = () => setAuthOpen(true);
 
   return (
     <div className="app">
       <RouteTitle />
+      <ScrollToTop />
       <OfflineBanner />
       <NavBar onOpenAuth={onNeedAuth} />
 
-      <Routes>
+      <div className="route-fade" key={shownLocation.pathname}>
+      <Routes location={shownLocation}>
         <Route path="/" element={<HomePage onNeedAuth={onNeedAuth} />} />
         <Route path="/title/:slug" element={<TitlePage onNeedAuth={onNeedAuth} />} />
         <Route path="/browse" element={<BrowsePage onNeedAuth={onNeedAuth} />} />
@@ -69,6 +96,7 @@ function App() {
         <Route path="/ask" element={<AskPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
+      </div>
 
       <Footer />
       <TabBar />

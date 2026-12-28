@@ -21,6 +21,8 @@ import { TitleRow } from "../components/TitleRow";
 import { TitleCard } from "../components/TitleCard";
 import { useAuth } from "../hooks/useAuth";
 import { setWatchlist } from "../api/community";
+import { LoadingBar } from "../components/LoadingBar";
+import { withViewTransition } from "../hooks/useViewTransition";
 
 const FACETS = ["format", "demographic", "genre", "story"];
 const SORTS = [
@@ -75,7 +77,13 @@ export function BrowsePage({ onNeedAuth }) {
   }, [sheetOpen]);
 
   function writeParams(next) {
-    setParams(Object.fromEntries(Object.entries(next).filter(([, value]) => value)));
+    // A filter change replaces the results in place. The cross-fade shows that
+    // something changed, and the scroll reset puts the new results at the top
+    // instead of leaving the reader halfway down the old page.
+    withViewTransition(() => {
+      setParams(Object.fromEntries(Object.entries(next).filter(([, value]) => value)));
+    });
+    window.scrollTo({ top: 0, behavior: "auto" });
   }
 
   function setFacet(key, value) {
@@ -123,6 +131,7 @@ export function BrowsePage({ onNeedAuth }) {
 
   return (
     <main className="browse-page">
+      <LoadingBar active={loading} />
       <HeroBanner items={data?.hero || []} />
 
       <div className="browse-bar">
