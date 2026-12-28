@@ -244,6 +244,10 @@ class AskPickOut(BaseModel):
     genres: list[str]
     free: bool
     reason: str = ""
+    # one true line about why this fits the viewer's own ratings; null when
+    # there is no rating overlap to point at
+    why: str | None = None
+    tags: list[str] = []
     # where the title came from: a local page path, or the AniList page URL
     url: str | None = None
     official: list[dict] = []
@@ -274,3 +278,7 @@ class AskOut(BaseModel):
     # set when the offensive-language guard answered instead of the model: the
     # page shows the line as a plain reply and skips the "nothing matches" note
     refused: bool = False
+    # true when the answer used the viewer's own ratings
+    personalized: bool = False
+    # set for a signed-in viewer who has not rated anything yet
+    personal_note: str | None = None

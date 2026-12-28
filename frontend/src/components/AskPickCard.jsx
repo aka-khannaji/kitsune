@@ -44,6 +44,7 @@ export function AskPickCard({ pick, index = 0 }) {
           {pick.score ? ` · ${pick.score.toFixed(1)} ★` : ""}
           {pick.free ? " · Free to watch" : ""}
         </p>
+        {pick.why ? <p className="ask-pick__why">{pick.why}</p> : null}
         {pick.reason ? <p className="ask-pick__reason">{pick.reason}</p> : null}
         {pick.official && pick.official.length > 0 && (
           <p className="ask-pick__official">

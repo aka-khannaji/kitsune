@@ -96,6 +96,8 @@ export function AskPage() {
         <section className="ask-answer">
           {answer.intro && <p className="ask-answer__intro">{answer.intro}</p>}
 
+          {answer.personal_note && <p className="ask-answer__personal-note">{answer.personal_note}</p>}
+
           {answer.overview && <p className="ask-answer__overview">{answer.overview}</p>}
 
           {answer.source === "anilist" && (

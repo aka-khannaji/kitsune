@@ -8,13 +8,15 @@ from __future__ import annotations
 
 import json
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import assistant
 from ..config import settings
 from ..db import get_session
+from ..models import User
+from ..security import optional_user
 from ..ratelimit import TokenBucket
 from ..schemas import AskIn, AskOut
 
@@ -26,7 +28,12 @@ ask_limiter = TokenBucket(settings.assistant_per_minute)
 
 
 @router.post("/stream")
-async def stream_endpoint(payload: AskIn, session: AsyncSession = Depends(get_session)):
+async def stream_endpoint(
+    payload: AskIn,
+    personalize: bool = Query(True, description="set to false only to compare against a non-personalised answer"),
+    session: AsyncSession = Depends(get_session),
+    user: User | None = Depends(optional_user),
+):
     """Same question, streamed back as Server-Sent Events.
 
     Each event is one JSON object on a `data:` line:
@@ -45,7 +52,7 @@ async def stream_endpoint(payload: AskIn, session: AsyncSession = Depends(get_se
 
     async def events():
         try:
-            async for event in assistant.ask_stream(session, payload.query):
+            async for event in assistant.ask_stream(session, payload.query, user if personalize else None):
                 yield f"data: {json.dumps(event)}\n\n"
         except Exception as exc:  # never leave the stream hanging
             print(f"[ask] stream failed: {type(exc).__name__}: {exc}", flush=True)
@@ -59,14 +66,19 @@ async def stream_endpoint(payload: AskIn, session: AsyncSession = Depends(get_se
 
 
 @router.post("/ask", response_model=AskOut)
-async def ask_endpoint(payload: AskIn, session: AsyncSession = Depends(get_session)):
+async def ask_endpoint(
+    payload: AskIn,
+    personalize: bool = Query(True),
+    session: AsyncSession = Depends(get_session),
+    user: User | None = Depends(optional_user),
+):
     if not await ask_limiter.take(payload.session_id):
         raise HTTPException(
             status_code=429,
             detail="Give it a few seconds - the assistant answers a handful of questions a minute.",
             headers={"Retry-After": "20"},
         )
-    return await assistant.ask(session, payload.query)
+    return await assistant.ask(session, payload.query, user if personalize else None)
 
 
 @router.get("/status")

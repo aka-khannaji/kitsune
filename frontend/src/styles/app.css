@@ -2830,3 +2830,23 @@ body {
     padding-right: 16px;
   }
 }
+
+/* 12. personalised picks --------------------------------------------------
+   The why line is the one true reason a pick is here: the rated title it
+   overlaps and what it shares with it. Quiet, because it is a note, not a
+   feature shout. */
+.ask-pick__why {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #9fe3c4;
+}
+
+.ask-answer__personal-note {
+  margin: 4px 0 14px;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--muted);
+  border-left: 2px solid var(--line);
+  padding-left: 10px;
+}
