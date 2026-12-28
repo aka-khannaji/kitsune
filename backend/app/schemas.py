@@ -109,18 +109,22 @@ class FacetGroup(BaseModel):
     untagged: int = 0
 
 
-class BrowseOut(BaseModel):
-    total: int
-    items: list[TitleCard]
-    groups: list[FacetGroup]
-
-
 class RowOut(BaseModel):
     key: str
     title: str
     subtitle: str | None = None
     kind: str = "poster"  # poster | continue | ranked
     items: list[TitleCard]
+
+
+class BrowseOut(BaseModel):
+    total: int
+    # the page is a browse page first: a hero and category rows, the way the
+    # home page is built. `items` is only filled when filters are active.
+    hero: list[TitleCard] = []
+    rows: list["RowOut"] = []
+    items: list[TitleCard] = []
+    groups: list[FacetGroup]
 
 
 class HomeOut(BaseModel):

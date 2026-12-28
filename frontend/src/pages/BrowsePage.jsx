@@ -1,19 +1,23 @@
 // src/pages/BrowsePage.jsx
 //
-// Category browsing, built as four separate facets rather than one merged
-// dropdown. Format (series, movies, OVA, ONA...) and audience (shounen,
-// seinen...) are different things from genre, and AniList models them that
-// way: format and genres are Media fields, the audience labels are tags, and
-// "demographic" is not a field at all. See backend/app/taxonomy.py.
+// Category browsing that still looks like the site: the home page's hero, then
+// rows of categories. The filters are not a wall of chips at the top - they
+// live behind one "Filters" control, closed on every load, and only the chips
+// you have actually applied sit on the page.
+//
+// The four axes are separate on purpose (format, audience, genre, story type):
+// format and genres are real AniList Media fields, the audience labels are
+// tags, and AniList has no demographic field at all. See app/taxonomy.py.
 //
 // React concepts:
-//   useSearchParams -> the whole filter state lives in the URL, so a browse
-//                      view is shareable and the back button works
+//   useSearchParams -> filter state lives in the URL, so it is shareable
+//   useState        -> the payload and whether the filter sheet is open
 //   useEffect       -> refetch when any facet changes
-//   useState        -> the payload (items + facet counts) and loading
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { browseTitles } from "../api/catalog";
+import { HeroBanner } from "../components/HeroBanner";
+import { TitleRow } from "../components/TitleRow";
 import { TitleCard } from "../components/TitleCard";
 import { useAuth } from "../hooks/useAuth";
 import { setWatchlist } from "../api/community";
@@ -29,11 +33,13 @@ export function BrowsePage({ onNeedAuth }) {
   const [params, setParams] = useSearchParams();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const { user } = useAuth();
 
   const active = Object.fromEntries(FACETS.map((key) => [key, params.get(key) || ""]));
   const sort = params.get("sort") || "popularity";
-  const activeCount = FACETS.filter((key) => active[key]).length;
+  const applied = FACETS.filter((key) => active[key]);
+  const activeCount = applied.length;
 
   useEffect(() => {
     let cancelled = false;
@@ -51,17 +57,41 @@ export function BrowsePage({ onNeedAuth }) {
     return () => {
       cancelled = true;
     };
-    // One dependency per facet: the object above is rebuilt every render.
+    // One dependency per facet: the object above is rebuilt on every render.
   }, [active.format, active.demographic, active.genre, active.story, sort]);
+
+  // The sheet is a dialog: Escape closes it and the page behind it holds still.
+  useEffect(() => {
+    if (!sheetOpen) return undefined;
+    function onKey(event) {
+      if (event.key === "Escape") setSheetOpen(false);
+    }
+    window.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [sheetOpen]);
+
+  function writeParams(next) {
+    setParams(Object.fromEntries(Object.entries(next).filter(([, value]) => value)));
+  }
 
   function setFacet(key, value) {
     const next = { ...active, [key]: active[key] === value ? "" : value };
     if (sort !== "popularity") next.sort = sort;
-    setParams(Object.fromEntries(Object.entries(next).filter(([, entry]) => entry)));
+    writeParams(next);
   }
 
   function clearAll() {
-    setParams(sort === "popularity" ? {} : { sort });
+    writeParams(sort === "popularity" ? {} : { sort });
+  }
+
+  function changeSort(value) {
+    const next = { ...active };
+    if (value !== "popularity") next.sort = value;
+    writeParams(next);
   }
 
   async function toggleWatchlist(item) {
@@ -70,85 +100,68 @@ export function BrowsePage({ onNeedAuth }) {
       return;
     }
     const result = await setWatchlist(item.id, item.in_watchlist ? "remove" : "add");
+    const patch = (items) =>
+      items.map((entry) => (entry.id === item.id ? { ...entry, in_watchlist: result.in_watchlist } : entry));
     setData((current) =>
       current
         ? {
             ...current,
-            items: current.items.map((entry) =>
-              entry.id === item.id ? { ...entry, in_watchlist: result.in_watchlist } : entry
-            ),
+            hero: patch(current.hero),
+            items: patch(current.items),
+            rows: current.rows.map((row) => ({ ...row, items: patch(row.items) })),
           }
         : current
     );
   }
 
   const groups = data?.groups || [];
+  const labelFor = (key, value) => {
+    const group = groups.find((entry) => entry.key === key);
+    const match = group?.values.find((entry) => entry.value === value);
+    return match?.label || value;
+  };
 
   return (
     <main className="browse-page">
-      <header className="browse-head">
-        <p className="ask-page__eyebrow">Browse</p>
-        <h1>Find something by category</h1>
-        <p>
-          Four separate axes, because they are different things: a shounen OVA is a format and an
-          audience, not a genre. Pick one or combine them.
-        </p>
-      </header>
-
-      <section className="browse-facets" aria-label="Filters">
-        {groups.map((group) => (
-          <div key={group.key} className="browse-group">
-            <div className="browse-group__head">
-              <span className="browse-group__label">{group.label}</span>
-              {group.key === "demographic" && group.untagged > 0 && (
-                <span className="browse-group__note">
-                  {group.untagged} {group.untagged === 1 ? "title carries" : "titles carry"} no audience
-                  tag in AniList, so they sit outside every audience
-                </span>
-              )}
-            </div>
-            <div className="browse-chips">
-              {group.values.map((value) => {
-                const isActive = active[group.key] === value.value;
-                const entry = group.key === "format" ? " browse-chip--entry" : "";
-                return (
-                  <button
-                    key={value.value}
-                    type="button"
-                    aria-pressed={isActive}
-                    className={`chip browse-chip${entry}${isActive ? " chip--active" : ""}`}
-                    onClick={() => setFacet(group.key, value.value)}
-                  >
-                    {value.label}
-                    <span className="browse-chip__count">{value.count}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ))}
-        {loading && !data && <p className="browse-count">Loading categories…</p>}
-      </section>
+      <HeroBanner items={data?.hero || []} />
 
       <div className="browse-bar">
-        <p className="browse-count" aria-live="polite">
-          {loading ? "Filtering…" : `${data?.total ?? 0} ${data?.total === 1 ? "title" : "titles"}`}
-          {activeCount > 0 && (
-            <button type="button" className="chip chip--clear browse-clear" onClick={clearAll}>
-              Clear {activeCount === 1 ? "filter" : `${activeCount} filters`}
+        <button
+          type="button"
+          className="btn btn--glass browse-filters-toggle"
+          aria-expanded={sheetOpen}
+          onClick={() => setSheetOpen(true)}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" />
+          </svg>
+          Filters
+          {activeCount > 0 && <span className="browse-badge">{activeCount}</span>}
+        </button>
+
+        {activeCount > 0 && (
+          <div className="browse-applied">
+            {applied.map((key) => (
+              <button
+                key={key}
+                type="button"
+                className="chip chip--active browse-applied__chip"
+                onClick={() => setFacet(key, active[key])}
+                aria-label={`Remove ${labelFor(key, active[key])} filter`}
+              >
+                {labelFor(key, active[key])}
+                <span aria-hidden="true">×</span>
+              </button>
+            ))}
+            <button type="button" className="chip chip--clear" onClick={clearAll}>
+              Clear all
             </button>
-          )}
-        </p>
+          </div>
+        )}
+
         <label className="browse-sort">
           <span className="browse-sort__label">Sort</span>
-          <select
-            value={sort}
-            onChange={(event) => {
-              const next = { ...active };
-              if (event.target.value !== "popularity") next.sort = event.target.value;
-              setParams(Object.fromEntries(Object.entries(next).filter(([, entry]) => entry)));
-            }}
-          >
+          <select value={sort} onChange={(event) => changeSort(event.target.value)}>
             {SORTS.map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
@@ -158,25 +171,111 @@ export function BrowsePage({ onNeedAuth }) {
         </label>
       </div>
 
-      <div className="grid">
-        {(data?.items || []).map((item) => (
-          <TitleCard
-            key={item.id}
-            item={item}
-            onToggleWatchlist={toggleWatchlist}
-            signedIn={Boolean(user)}
-          />
-        ))}
-      </div>
+      {activeCount > 0 ? (
+        <section className="rows browse-results">
+          <header className="row__head">
+            <div>
+              <h2>{loading ? "Filtering…" : `${data?.total ?? 0} ${data?.total === 1 ? "title" : "titles"}`}</h2>
+              <p className="row__subtitle">
+                {applied.map((key) => labelFor(key, active[key])).join(" · ")}
+              </p>
+            </div>
+          </header>
+          <div className="browse-results__grid">
+            {(data?.items || []).map((item) => (
+              <TitleCard
+                key={item.id}
+                item={item}
+                onToggleWatchlist={toggleWatchlist}
+                signedIn={Boolean(user)}
+              />
+            ))}
+          </div>
+          {!loading && data && data.items.length === 0 && (
+            <p className="browse-empty">
+              Nothing matches that combination.{" "}
+              <button type="button" className="link-inline" onClick={clearAll}>
+                Clear the filters
+              </button>
+              .
+            </p>
+          )}
+        </section>
+      ) : (
+        <div className="rows">
+          {(data?.rows || []).map((row) => (
+            <TitleRow
+              key={row.key}
+              row={row}
+              onToggleWatchlist={toggleWatchlist}
+              signedIn={Boolean(user)}
+            />
+          ))}
+          {loading && !data && <p className="browse-empty">Loading the catalogue…</p>}
+        </div>
+      )}
 
-      {!loading && data && data.items.length === 0 && (
-        <p className="browse-empty">
-          Nothing matches that combination. Clear a filter, or{" "}
-          <button type="button" className="link-inline" onClick={clearAll}>
-            start again
-          </button>
-          .
-        </p>
+      {sheetOpen && (
+        <div className="filters-overlay" role="presentation" onClick={() => setSheetOpen(false)}>
+          <aside
+            className="filters-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Filters"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <header className="filters-sheet__head">
+              <h2>Filters</h2>
+              <button type="button" className="filters-sheet__close" aria-label="Close filters" onClick={() => setSheetOpen(false)}>
+                ×
+              </button>
+            </header>
+
+            <div className="filters-sheet__body">
+              {groups.map((group) => (
+                <div key={group.key} className="browse-group">
+                  <div className="browse-group__head">
+                    <span className="browse-group__label">{group.label}</span>
+                    {group.key === "demographic" && group.untagged > 0 && (
+                      <span className="browse-group__note">
+                        {group.untagged} {group.untagged === 1 ? "title carries" : "titles carry"} no audience tag
+                        in AniList, so they sit outside every audience
+                      </span>
+                    )}
+                  </div>
+                  <div className="browse-chips">
+                    {group.values.map((value) => {
+                      const isActive = active[group.key] === value.value;
+                      return (
+                        <button
+                          key={value.value}
+                          type="button"
+                          aria-pressed={isActive}
+                          className={`chip browse-chip${isActive ? " chip--active" : ""}`}
+                          onClick={() => setFacet(group.key, value.value)}
+                        >
+                          {value.label}
+                          <span className="browse-chip__count">{value.count}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <footer className="filters-sheet__foot">
+              {activeCount > 0 && (
+                <button type="button" className="chip chip--clear" onClick={clearAll}>
+                  Clear all
+                </button>
+              )}
+              <button type="button" className="btn btn--primary" onClick={() => setSheetOpen(false)}>
+                {loading ? "Filtering…" : `Show ${data?.total ?? 0} ${data?.total === 1 ? "title" : "titles"}`}
+              </button>
+            </footer>
+          </aside>
+        </div>
       )}
     </main>
   );

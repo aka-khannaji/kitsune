@@ -256,6 +256,20 @@ async def search(
     return [card(t, stats.get(t.id), in_watchlist=t.id in wl, is_free=t.id in free_ids) for t in titles]
 
 
+# The category rows on /browse. Same shape as the home page rows: a title, a
+# one-line reason, and the members. Kept here so the page has no idea what a
+# "row" is - it renders whatever the API sends.
+BROWSE_ROWS = (
+    ("movies", "Movies", "Feature films, start to finish", lambda r: format_matches(r.format, "movies")),
+    ("ova", "OVA and ONA", "Side stories and web-only releases", lambda r: (r.format or "") in ("OVA", "ONA")),
+    ("shounen", "Shounen", "The biggest audience in the catalogue", lambda r: "Shounen" in (r.demographics or [])),
+    ("seinen", "Seinen", "The older, darker end", lambda r: "Seinen" in (r.demographics or [])),
+    ("isekai", "Isekai", "Another world, another life", lambda r: "Isekai" in (r.tags or [])),
+    ("school", "School life", "Classrooms, clubs and festivals", lambda r: "School" in (r.tags or [])),
+    ("super-power", "Super power", "People who can do the impossible", lambda r: "Super Power" in (r.tags or [])),
+)
+
+
 @router.get("/browse", response_model=BrowseOut)
 async def browse(
     format: str | None = None,
@@ -399,31 +413,57 @@ async def browse(
         )
     )
 
-    picked = [row for row in rows if matches(row)]
-    if sort == "score":
-        picked.sort(key=lambda row: (float(row.score or 0), row.popularity or 0), reverse=True)
-    elif sort == "newest":
-        picked.sort(key=lambda row: (row.year or 0, row.popularity or 0), reverse=True)
-    else:
-        picked.sort(key=lambda row: row.popularity or 0, reverse=True)
-    picked = picked[:limit]
+    def ordered(subset):
+        if sort == "score":
+            return sorted(subset, key=lambda row: (float(row.score or 0), row.popularity or 0), reverse=True)
+        if sort == "newest":
+            return sorted(subset, key=lambda row: (row.year or 0, row.popularity or 0), reverse=True)
+        return sorted(subset, key=lambda row: row.popularity or 0, reverse=True)
 
-    ids = [row.id for row in picked]
-    titles = {t.id: t for t in (await session.execute(select(Title).where(Title.id.in_(ids or [0])))).scalars()}
-    stats = await _stats_map(session, ids)
+    matched = ordered([row for row in rows if matches(row)])
+    active = any(wanted.values()) or free
+
+    # The page opens on the home-page shape: a hero and category rows. The flat
+    # result list is only used once a filter is chosen, which is also when the
+    # facet panel is worth opening.
+    hero_rows = matched[:5]
+    row_specs = [] if active else [
+        (key, label, subtitle, ordered([row for row in rows if test(row)])[:12])
+        for key, label, subtitle, test in BROWSE_ROWS
+    ]
+    row_specs = [spec for spec in row_specs if spec[3]]
+    item_rows = matched[:limit] if active else []
+
+    wanted_ids = {row.id for row in hero_rows} | {row.id for row in item_rows}
+    for spec in row_specs:
+        wanted_ids |= {row.id for row in spec[3]}
+    titles = {
+        title.id: title
+        for title in (await session.execute(select(Title).where(Title.id.in_(list(wanted_ids) or [0])))).scalars()
+    }
+    stats = await _stats_map(session, list(wanted_ids))
     watchlist = await _watchlist_ids(session, user)
-    return BrowseOut(
-        total=len([row for row in rows if matches(row)]),
-        items=[
+
+    def cards(members):
+        return [
             card(
                 titles[row.id],
                 stats.get(row.id),
                 in_watchlist=row.id in watchlist,
-                is_free=row.id in free_ids if free else False,
+                is_free=row.id in free_ids,
             )
-            for row in picked
+            for row in members
             if row.id in titles
+        ]
+
+    return BrowseOut(
+        total=len(matched),
+        hero=cards(hero_rows),
+        rows=[
+            RowOut(key=key, title=label, subtitle=subtitle, kind="poster", items=cards(members))
+            for key, label, subtitle, members in row_specs
         ],
+        items=cards(item_rows),
         groups=groups,
     )
 
