@@ -3736,15 +3736,15 @@ body {
 
 @keyframes vt-fade-out {
   to {
-    opacity: 0;
-    transform: scale(0.995);
+    opacity: 0.35;
+    transform: scale(0.982) translateY(-8px);
   }
 }
 
 @keyframes vt-fade-in {
   from {
     opacity: 0;
-    transform: scale(1.004);
+    transform: scale(1.012) translateY(10px);
   }
 }
 
@@ -3757,6 +3757,7 @@ body {
 @keyframes route-fade-in {
   from {
     opacity: 0;
+    transform: translateY(8px);
   }
 }
 
@@ -4138,4 +4139,25 @@ select {
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 16px;
+}
+
+/* 27. page transition depth ----------------------------------------------
+   The route change was a flat cross-fade. The outgoing page now recedes
+   (scaled down 1.8%, lifted 8px, faded to 35%) while the incoming one comes
+   forward from 1.2% with a 10px rise, both on the compositor through the View
+   Transitions API, so nothing here touches layout. Browsers without the API
+   get the same rise on the new content through .route-fade. Under
+   prefers-reduced-motion the existing rule already removes both animations. */
+@view-transition {
+  navigation: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    animation-duration: 180ms;
+  }
+
+  ::view-transition-new(root) {
+    animation-duration: 240ms;
+  }
 }
