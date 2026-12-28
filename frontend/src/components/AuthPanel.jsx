@@ -9,8 +9,11 @@ import { login, register } from "../api/auth";
 
 export function AuthPanel({ onClose, onSuccess }) {
   const [mode, setMode] = useState("login");
-  const [email, setEmail] = useState("aarav@kitsune.dev");
-  const [password, setPassword] = useState("kitsune123");
+  // Both fields start empty. They used to be pre-filled with the seeded demo
+  // account, so anyone who opened the dialog and pressed Sign in became that
+  // user and everything they rated or commented was written as them.
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [busy, setBusy] = useState(false);

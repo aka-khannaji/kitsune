@@ -137,7 +137,7 @@ python ../scripts/dev_db.py            # starts one in /tmp/pgdata
 export DATABASE_URL="postgresql+asyncpg://postgres:@/kitsune?host=/tmp/pgdata"
 ```
 
-**Demo accounts** (seeded, password `kitsune123`): `aarav@kitsune.dev`, `meera@kitsune.dev`, `rohan@kitsune.dev`, `ishaan@kitsune.dev`, `tanvi@kitsune.dev`, `kabir@kitsune.dev`. The sign-in dialog is pre-filled with the first one.
+**Demo accounts**: six seeded users (`aarav@`, `meera@`, `rohan@`, `ishaan@`, `tanvi@`, `kabir@kitsune.dev`) hold the ratings and comments on the seeded catalogue. Their password is not published here and the sign-in dialog is no longer pre-filled.
 
 **Using TMDB instead of the demo seed.** Get a key from themoviedb.org, then:
 
