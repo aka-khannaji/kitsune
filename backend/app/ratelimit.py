@@ -69,3 +69,20 @@ class TokenPacer:
             self.updated = now
             self.tokens = max(0.0, self.tokens - amount)
             return True
+
+    async def charge(self, amount: float) -> None:
+        """Record tokens a call actually used, after the fact.
+
+        spend() has to guess the size of a request before it is sent, and a
+        guess for a whole answer (prompt plus completion) can be most of a
+        minute's allowance, so a second question in the same minute is refused
+        for no real reason. Callers now reserve a small amount with spend(),
+        then charge the usage the provider reports here.
+        """
+        if amount <= 0:
+            return
+        async with self.lock:
+            now = time.monotonic()
+            self.tokens = min(self.capacity, self.tokens + (now - self.updated) * self.rate)
+            self.updated = now
+            self.tokens = max(0.0, self.tokens - amount)

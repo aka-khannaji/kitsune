@@ -729,7 +729,10 @@ async def ask(session: AsyncSession, question: str, user=None) -> dict:
             "mode": "fallback",
             "provider": None,
             "model": None,
-            "intro": "The assistant is resting right now - these are the closest matches in the catalogue.",
+            "intro": (
+                "The assistant is offline right now. These are the catalogue's most popular titles, "
+                "not a match for what you asked."
+            ),
             "understood": filters.describe(),
             "widened": widened,
             "applied": applied.describe(),
@@ -1280,6 +1283,13 @@ def pick_from_result(item: dict, reason: str) -> dict:
 # The browser reads them with fetch() and a ReadableStream (see the AskPage).
 # ---------------------------------------------------------------------------
 
+# How long a provider may take to produce its first token. 1500ms was the old
+# default and it failed every OpenRouter answer ("no first token within 1500
+# ms"): a reasoning model needs longer than that before its first visible token,
+# and because the intro streams the reader is not waiting on a blank page. The
+# configured value is a floor, not a ceiling.
+FIRST_TOKEN_FLOOR_MS = 6000
+
 # Last outcome per provider, kept in memory so /api/assistant/status can explain
 # why a provider is not being used. A restart clears it; the Render logs keep the
 # full story because every failure is also printed.
@@ -1535,7 +1545,10 @@ async def ask_stream(session: AsyncSession, question: str, user=None):
             "provider": None,
             "model": None,
             "source": "catalogue",
-            "intro": "The assistant is resting right now - these are the closest matches in the catalogue.",
+            "intro": (
+                "The assistant is offline right now. These are the catalogue's most popular titles, "
+                "not a match for what you asked."
+            ),
             "understood": filters.describe(),
             "widened": widened,
             "applied": applied.describe(),
@@ -1641,7 +1654,14 @@ async def ask_stream(session: AsyncSession, question: str, user=None):
 
             facts = set_facts(results)
             messages = build_answer_messages(question, results, filters, facts, profile)
-            if not await pacer_for(provider).spend(prompt_token_estimate(messages) + 700, max_wait=20.0):
+            # Reserve only enough to keep two answers from starting at the same
+            # instant. The real cost is charged after the call from the usage
+            # the provider reports: charging the estimate up front ate most of
+            # a minute's allowance and made the next question look over budget
+            # while the provider still had most of its quota.
+            pacer = pacer_for(provider)
+            reserve = 400
+            if not await pacer.spend(reserve, max_wait=25.0):
                 raise RuntimeError("token budget busy for the answer call")
 
             by_id = {item["anilist_id"]: item for item in results}
@@ -1649,7 +1669,7 @@ async def ask_stream(session: AsyncSession, question: str, user=None):
             streamed_any = False
             try:
                 async for kind, payload in _stream_provider(
-                    provider, messages, settings.assistant_first_token_ms
+                    provider, messages, max(settings.assistant_first_token_ms, FIRST_TOKEN_FLOOR_MS)
                 ):
                     if kind == "delta":
                         streamed_any = True
@@ -1663,6 +1683,8 @@ async def ask_stream(session: AsyncSession, question: str, user=None):
             if final is None:
                 raise RuntimeError("stream ended without a reply")
             answer, usage = final
+            spent = int(usage.get("total_tokens") or 0) or prompt_token_estimate(messages) + 700
+            await pacer.charge(max(0, spent - reserve))
         except Exception as exc:
             failure = "The assistant could not answer just now."
             note_provider_result(provider, False, str(exc))
