@@ -3484,3 +3484,54 @@ body {
     font-size: 0.82rem;
   }
 }
+
+/* 18. not found -----------------------------------------------------------
+   Its own screen, so a broken link says so instead of quietly showing the
+   home page. Same width and rhythm as the other simple pages. */
+.notfound {
+  padding: 120px 20px 80px;
+  max-width: 640px;
+  margin: 0 auto;
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+.notfound__eyebrow {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--accent-2);
+}
+
+.notfound h1 {
+  font-size: clamp(1.6rem, 6vw, 2.2rem);
+  margin: 0;
+}
+
+.notfound__text {
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.notfound__text code {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+
+.notfound__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+@media (max-width: 720px) {
+  .notfound {
+    padding: 96px 16px 60px;
+  }
+}

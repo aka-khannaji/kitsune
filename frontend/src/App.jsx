@@ -20,6 +20,7 @@ import { HomePage } from "./pages/HomePage";
 import { TitlePage } from "./pages/TitlePage";
 import { BrowsePage } from "./pages/BrowsePage";
 import { AiringPage } from "./pages/AiringPage";
+import { NotFoundPage } from "./pages/NotFoundPage";
 import { SearchPage } from "./pages/SearchPage";
 import { MyListPage } from "./pages/MyListPage";
 import { AskPage } from "./pages/AskPage";
@@ -66,7 +67,7 @@ function App() {
         <Route path="/search" element={<SearchPage onNeedAuth={onNeedAuth} />} />
         <Route path="/my-list" element={<MyListPage onNeedAuth={onNeedAuth} />} />
         <Route path="/ask" element={<AskPage />} />
-        <Route path="*" element={<HomePage onNeedAuth={onNeedAuth} />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
 
       <Footer />
