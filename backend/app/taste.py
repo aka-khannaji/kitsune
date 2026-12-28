@@ -67,12 +67,16 @@ def overlap_score(genres, tags, profile: TasteProfile) -> float:
     return round(score, 3)
 
 
-def best_match(genres, tags, profile: TasteProfile):
+def best_match(genres, tags, profile: TasteProfile, skip_slug: str | None = None):
     """The liked title this pick has most in common with: (title, score,
-    shared genres, shared tags), or None when nothing overlaps."""
+    shared genres, shared tags), or None when nothing overlaps. A pick that is
+    itself one of the rated titles is skipped, so the line never cites the pick
+    back to itself."""
     best = None
     for title, score in profile.rated:
         if int(score) < POSITIVE_FLOOR:
+            continue
+        if skip_slug and title.slug == skip_slug:
             continue
         shared_genres = [genre for genre in (genres or []) if genre in (title.genres or [])]
         shared_tags = [tag for tag in (tags or []) if tag in (title.tags or [])]
@@ -84,13 +88,18 @@ def best_match(genres, tags, profile: TasteProfile):
     return best[1] if best else None
 
 
-def why_for(genres, tags, profile: TasteProfile) -> str | None:
+def why_for(genres, tags, profile: TasteProfile, slug: str | None = None) -> str | None:
     """One short, true line about why a pick fits this viewer.
 
-    It names the overlap that actually exists - a genre, a tag, or both - and
-    the rated title it came from. No overlap means no line.
+    Three cases, all of them facts: the pick is a title they rated highly, so
+    say that; otherwise name the genre or tag it shares with a rated title;
+    otherwise no line at all.
     """
-    match = best_match(genres, tags, profile)
+    if slug:
+        for title, score in profile.rated:
+            if title.slug == slug and int(score) >= POSITIVE_FLOOR:
+                return f"you rated this {int(score)}"
+    match = best_match(genres, tags, profile, skip_slug=slug)
     if match is None:
         return None
     title, score, shared_genres, shared_tags = match

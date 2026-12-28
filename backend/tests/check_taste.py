@@ -25,10 +25,10 @@ class FakeTitle:
         self.slug = slug
 
 
-JJK = FakeTitle("Jujutsu Kaisen", ["Action", "Supernatural"], ["Super Power", "School"])
-AOT = FakeTitle("Attack on Titan", ["Action", "Drama"], ["Military", "Survival"])
-QUIET = FakeTitle("A Quiet Drama", ["Drama", "Slice of Life"], ["Iyashikei"])
-CHEAP = FakeTitle("A Cheap Comedy", ["Comedy"], ["Parody"])
+JJK = FakeTitle("Jujutsu Kaisen", ["Action", "Supernatural"], ["Super Power", "School"], slug="jujutsu-kaisen")
+AOT = FakeTitle("Attack on Titan", ["Action", "Drama"], ["Military", "Survival"], slug="attack-on-titan")
+QUIET = FakeTitle("A Quiet Drama", ["Drama", "Slice of Life"], ["Iyashikei"], slug="a-quiet-drama")
+CHEAP = FakeTitle("A Cheap Comedy", ["Comedy"], ["Parody"], slug="a-cheap-comedy")
 
 # What the picks look like on the wire.
 SHARED_TAGS = {"genres": ["Action", "Supernatural"], "tags": ["Super Power", "School"]}
@@ -86,7 +86,14 @@ def reason_checks() -> int:
     if why_for(["Drama"], ["Iyashikei"], low) is not None:
         failures += 1
         print("FAIL  a disliked title was cited as a reason")
-    print(f"reasons: {5 - failures}/5 checks passed")
+
+    # a pick that is itself a rated title says so, and never cites itself as
+    # the "other" title it overlaps with
+    self_reason = why_for(["Action", "Supernatural"], ["Super Power", "School"], profile, slug=JJK.slug)
+    if self_reason != "you rated this 9":
+        failures += 1
+        print(f"FAIL  a rated pick should say the viewer rated it: {self_reason!r}")
+    print(f"reasons: {6 - failures}/6 checks passed")
     return failures
 
 

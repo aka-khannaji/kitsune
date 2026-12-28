@@ -665,7 +665,7 @@ def _personalise(payload: dict, profile, signed_in: bool) -> dict:
     picks = payload.get("picks") or []
     if profile.has_signal:
         for pick in picks:
-            pick["why"] = taste.why_for(pick.get("genres"), pick.get("tags"), profile)
+            pick["why"] = taste.why_for(pick.get("genres"), pick.get("tags"), profile, pick.get("slug"))
         picks.sort(
             key=lambda pick: (
                 pick.get("why") is not None,
