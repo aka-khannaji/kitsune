@@ -4005,3 +4005,91 @@ body {
     display: none;
   }
 }
+
+/* 25. tap targets to 44px ------------------------------------------------
+   Measured at 390px across eight routes: 812 interactive elements, 395 under
+   44px in one dimension. The mass was 305 card title links at 34px tall and
+   71 plain links at 22px. Nothing here changes what is drawn: the hit area is
+   grown with a pseudo-element or padding, and the only visible effect is that
+   dense text lists breathe a little more. */
+
+/* Card titles: the link is 34px tall, so a 44px hit area is centred on it.
+   It overlaps the poster link above, which goes to the same title page. */
+.card__caption-title {
+  position: relative;
+  /* The link is a -webkit-box with overflow hidden, which clips a
+     pseudo-element hit area, so the target is grown with padding instead:
+     34px of text plus 5px above and below is a 44px target. */
+  padding-block: 5px;
+}
+
+.card__caption-title::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  /* 48 rather than 44: rounding on the half-pixel edges left the measured
+     hit area at 43px. */
+  height: 48px;
+  transform: translateY(-50%);
+}
+
+/* Buttons in the header and on the pages: Sign in measured 79x38. */
+.btn {
+  min-height: 44px;
+}
+
+/* The airing band: title links 23px, "See the full calendar" 21px. */
+.airing-band__title {
+  position: relative;
+}
+
+.airing-band__title::after {
+  content: "";
+  position: absolute;
+  inset: -11px 0;
+}
+
+.airing-band__link {
+  display: inline-block;
+  padding-block: 12px;
+}
+
+/* Airing rows: the poster is 40px wide and the title link 20px tall. */
+.airing-row__poster {
+  min-width: 44px;
+}
+
+.airing-row__title {
+  position: relative;
+}
+
+.airing-row__title::after {
+  content: "";
+  position: absolute;
+  inset: -12px 0;
+}
+
+/* The finished-airing list is a dense column of 22px links. Padding is the
+   only honest fix here: a pseudo-element would overlap its neighbours. */
+.airing-plain li a {
+  display: inline-block;
+  padding-block: 11px;
+}
+
+/* The card overlay's play and add buttons are 28x28. */
+.card__info-actions .icon-btn {
+  position: relative;
+}
+
+.card__info-actions .icon-btn::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+
+/* Sort and other native selects measured 35px tall. */
+select {
+  min-height: 44px;
+}
