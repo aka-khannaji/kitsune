@@ -246,3 +246,6 @@ class AskOut(BaseModel):
     picks: list[AskPickOut]
     note: str | None = None
     remaining: int = 0
+    # set when the offensive-language guard answered instead of the model: the
+    # page shows the line as a plain reply and skips the "nothing matches" note
+    refused: bool = False

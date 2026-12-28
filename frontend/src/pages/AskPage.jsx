@@ -148,7 +148,7 @@ export function AskPage() {
             ))}
           </div>
 
-          {answer.picks.length === 0 && (
+          {answer.picks.length === 0 && !answer.refused && (
             <p className="ask-answer__note">
               Nothing in the catalogue matches that yet. Try widening it, or{" "}
               <Link to="/search">browse everything</Link>.
