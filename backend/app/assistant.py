@@ -225,7 +225,7 @@ def provider_chain() -> list[Provider]:
         api_key=openrouter_key,
         # 40 of the free 50 a day, leaving room for a manual test.
         daily_limit=min(settings.assistant_daily_limit, 40),
-        timeout_seconds=10.0,
+        timeout_seconds=25.0,
         tokens_per_minute=8000,
         request_extras={},
         extra_headers={
@@ -1285,10 +1285,11 @@ def pick_from_result(item: dict, reason: str) -> dict:
 
 # How long a provider may take to produce its first token. 1500ms was the old
 # default and it failed every OpenRouter answer ("no first token within 1500
-# ms"): a reasoning model needs longer than that before its first visible token,
-# and because the intro streams the reader is not waiting on a blank page. The
+# ms"); 6000ms still failed with "no first token within 6000 ms", so a free
+# router model needs longer than either. Because the intro streams, patience
+# here costs a few seconds of a half-written paragraph, not a blank page. The
 # configured value is a floor, not a ceiling.
-FIRST_TOKEN_FLOOR_MS = 6000
+FIRST_TOKEN_FLOOR_MS = 12000
 
 # Last outcome per provider, kept in memory so /api/assistant/status can explain
 # why a provider is not being used. A restart clears it; the Render logs keep the
