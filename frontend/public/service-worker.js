@@ -13,6 +13,8 @@
  * deploy gets new cache names and the old ones are deleted on activate.
  */
 
+// Bumped when the worker itself changes in a way worth noting.
+const WORKER_REVISION = 2;
 const VERSION = "__BUILD_HASH__";
 const PRECACHE = __PRECACHE__;
 
