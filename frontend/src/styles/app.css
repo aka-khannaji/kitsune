@@ -3412,3 +3412,75 @@ body {
     height: 20px;
   }
 }
+
+/* 17. card titles ---------------------------------------------------------
+   The name of the show used to exist only inside a hover overlay, so on a
+   phone a card was artwork, a score and no title, and the overlay's buttons
+   stayed in the DOM and in the tab order while invisible.
+
+   Now the title and its year/episode line sit under the poster, always. The
+   overlay keeps the quick actions and is hidden with visibility so its buttons
+   leave the tab order; focusing anything in the card brings it back, which is
+   what makes it usable from a keyboard as well as a mouse. */
+.card__stack {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.card__media {
+  position: relative;
+}
+
+.card__caption {
+  padding: 8px 2px 0;
+  min-width: 0;
+}
+
+.card__caption-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text);
+  text-decoration: none;
+  /* Two lines are reserved so a row of cards keeps one baseline whether the
+     names are short or long. */
+  min-height: 2.6em;
+}
+
+.card__caption-title:hover {
+  color: var(--accent-2);
+}
+
+.card__caption-meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.card__info {
+  /* Hidden, not just transparent: a button nobody can see must not be a tab
+     stop. */
+  visibility: hidden;
+}
+
+.card__info--shown,
+.card:focus-within .card__info {
+  visibility: visible;
+}
+
+@media (max-width: 720px) {
+  .card__caption {
+    padding: 7px 1px 0;
+  }
+
+  .card__caption-title {
+    font-size: 0.82rem;
+  }
+}
