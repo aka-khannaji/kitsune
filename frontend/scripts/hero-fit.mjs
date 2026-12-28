@@ -28,10 +28,11 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const WIDTHS = [320, 360, 390, 402, 430, 768, 1024, 1440];
 const HEIGHTS = [568, 844, 900];
 const SIZES = [];
+const SHOTS_ONLY = process.env.SHOTS_ONLY === "1";
 for (const width of WIDTHS) {
   for (const height of HEIGHTS) {
     if (width >= 1024 && height === 568) continue; // a 1024x568 phone does not exist
-    SIZES.push({ width, height });
+    if (!SHOTS_ONLY || height === 844 && (width === 390 || width === 1440)) SIZES.push({ width, height });
   }
 }
 
@@ -163,17 +164,19 @@ try {
     // slides, at the sizes the bug was reported at.
     if (OUT && (size.width === 390 || size.width === 1440) && size.height === 844) {
       fs.mkdirSync(OUT, { recursive: true });
+      // Clip is in page coordinates, so the same rectangle is cut from every
+      // slide: if a slide pushes the page down, the band visibly moves in the
+      // picture instead of being normalised away by the scroll position.
+      const anchor = Math.max(0, perSlide[0].belowHeroTop);
       for (let index = 0; index < Math.min(2, perSlide.length); index += 1) {
         await page.click(`.hero__dots .dot:nth-child(${index + 1})`);
-        await sleep(300);
-        const top = await page.evaluate(() => {
-          const hero = document.querySelector(".hero");
-          return Math.round(hero.getBoundingClientRect().bottom + window.scrollY);
-        });
-        await page.evaluate((y) => window.scrollTo(0, Math.max(0, y - 60)), top);
         await sleep(350);
         const file = path.join(OUT, `below-hero-${size.width}-slide${index + 1}.png`);
-        await page.screenshot({ path: file, clip: { x: 0, y: 0, width: size.width, height: Math.min(320, size.height) } });
+        await page.screenshot({
+          path: file,
+          captureBeyondViewport: true,
+          clip: { x: 0, y: anchor, width: size.width, height: 320 },
+        });
       }
     }
 
