@@ -3599,3 +3599,81 @@ body {
     top: var(--header-h);
   }
 }
+
+/* 20. the header is opaque, and the toast stays out of the way -----------
+   Two things from his screen recording:
+
+   1. Content scrolled up behind the header and could be read through it. The
+      header is now a solid block of the page colour - no alpha, no blur to see
+      through - so nothing shows behind the logo row.
+   2. The "new version" toast sat on page content and could not be dismissed.
+      It now sits above the bottom tab bar, has a close button, and remembers
+      that it was dismissed for the rest of the tab's life. */
+.nav {
+  background: var(--bg);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.nav--solid {
+  background: var(--bg);
+}
+
+.update-toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.update-toast__text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.update-toast__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.update-toast__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* 44px of target even though the glyph is 16px. */
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.update-toast__close:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.update-toast__close svg {
+  width: 16px;
+  height: 16px;
+}
+
+@media (max-width: 860px) {
+  /* Above the tab bar, never on top of it. */
+  .update-toast {
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    left: 10px;
+    right: 10px;
+  }
+
+  /* The live-activity toasts move up too, for the same reason. */
+  .toasts {
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    left: 12px;
+    right: 12px;
+    max-width: none;
+  }
+}
