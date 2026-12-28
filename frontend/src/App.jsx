@@ -10,6 +10,7 @@
 import { useEffect, useState } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { NavBar } from "./components/NavBar";
+import { TabBar } from "./components/TabBar";
 import { Footer } from "./components/Footer";
 import { LiveActivity } from "./components/LiveActivity";
 import { OfflineBanner } from "./components/OfflineBanner";
@@ -69,6 +70,7 @@ function App() {
       </Routes>
 
       <Footer />
+      <TabBar />
       <LiveActivity />
       <UpdateToast />
 

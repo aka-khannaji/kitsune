@@ -3302,3 +3302,102 @@ body {
     padding-right: 0;
   }
 }
+
+/* 16. the phone's app shell ----------------------------------------------
+   Below 860px the nav bar hides its five links, and below 720px it hides the
+   search field too - which used to leave Browse, Airing, Ask, My list and
+   search with no way in at all. This is the replacement: a real bottom tab
+   bar, always visible, one tap to each destination, active tab lit.
+
+   It sits above the home indicator (env(safe-area-inset-bottom)), the page
+   below it gets the same padding so nothing hides under it, and the update
+   notice moves up so it does not land on the tabs. */
+.tabbar {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .tabbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 50;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: rgba(10, 10, 15, 0.94);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    border-top: 1px solid var(--line);
+  }
+
+  .tabbar__item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    /* 56px tall and a fifth of the screen wide: comfortably past the 44px
+       target, and reachable with a thumb. */
+    min-height: 56px;
+    padding: 4px 2px;
+    border-radius: 10px;
+    color: var(--muted);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .tabbar__icon svg {
+    width: 22px;
+    height: 22px;
+    display: block;
+  }
+
+  .tabbar__item--active {
+    color: var(--accent-2);
+  }
+
+  .tabbar__item--active .tabbar__label {
+    color: var(--accent-2);
+  }
+
+  /* A short bar above the lit tab, so the current place reads at a glance. */
+  .tabbar__item--active .tabbar__icon {
+    position: relative;
+  }
+
+  .tabbar__item--active .tabbar__icon::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -7px;
+    width: 18px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--accent-2);
+    transform: translateX(-50%);
+  }
+
+  .app {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .update-toast {
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 360px) {
+  .tabbar__item {
+    font-size: 0.62rem;
+  }
+
+  .tabbar__icon svg {
+    width: 20px;
+    height: 20px;
+  }
+}
