@@ -1778,7 +1778,9 @@ async def ask_stream(session: AsyncSession, question: str, user=None):
     failure = "The AI providers are busy right now."
 
     # A genuinely vague ask gets one narrowing question instead of a card dump.
-    if needs_clarifying(filters, question):
+    # Only a genuinely bare ask gets a narrowing question. If the retrieval
+    # already understood something - a mood counts - answering beats asking.
+    if not query.constraints() and needs_clarifying(filters, question):
         for provider in chain:
             used_today = await model_calls_today(session, provider.name)
             if used_today >= provider.daily_limit:

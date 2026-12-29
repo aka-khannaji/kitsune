@@ -173,8 +173,8 @@ export function AskPage() {
           <h1>Tell us what you feel like watching</h1>
           <p className="ask-page__sub">
             It reads what you asked for, searches our catalogue, and a language model says why each pick fits.
-            Every title and score on the card comes from that search, and only official streaming
-            services are linked - no mirrors, no torrents.
+            Every title, episode count and score comes from the catalogue, and only official
+            streaming services are linked - no mirrors, no torrents.
           </p>
         </header>
       )}
@@ -335,7 +335,7 @@ export function AskPage() {
             </p>
           )}
 
-          {answer.picks.length === 0 && !answer.refused && (
+          {answer.picks.length === 0 && !answer.refused && !answer.clarify && (
             <p className="ask-answer__note">
               Nothing in the catalogue matches that yet. Try widening it, or{" "}
               <Link to="/search">browse everything</Link>.
