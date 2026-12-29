@@ -26,6 +26,8 @@ import { NotFoundPage } from "./pages/NotFoundPage";
 import { SearchPage } from "./pages/SearchPage";
 import { MyListPage } from "./pages/MyListPage";
 import { AskPage } from "./pages/AskPage";
+import { RailPage } from "./pages/RailPage";
+import { HistoryPage } from "./pages/HistoryPage";
 import { useAuth } from "./hooks/useAuth";
 
 // React concept: lazy() keeps a route out of the main bundle. React downloads
@@ -39,11 +41,15 @@ const TitlePageRoute = lazy(() => import("./pages/TitlePageRoute"));
 // navigation, which never reloads the document.
 const ROUTE_TITLES = {
   "/": "Kitsune - anime streaming",
+  "/movie": "Movies - Kitsune",
+  "/tv": "Shows - Kitsune",
+  "/anime": "All anime - Kitsune",
   "/browse": "Browse anime by category - Kitsune",
   "/airing": "This week's anime episodes - Kitsune",
   "/search": "Search anime - Kitsune",
   "/ask": "Ask Kitsune - describe what you want to watch",
   "/my-list": "My list - Kitsune",
+  "/history": "Watch history - Kitsune",
 };
 
 function RouteTitle() {
@@ -101,6 +107,10 @@ function App() {
             </Suspense>
           }
         />
+        <Route path="/movie" element={<RailPage kind="movie" onNeedAuth={onNeedAuth} />} />
+        <Route path="/tv" element={<RailPage kind="tv" onNeedAuth={onNeedAuth} />} />
+        <Route path="/anime" element={<RailPage kind="anime" onNeedAuth={onNeedAuth} />} />
+        <Route path="/history" element={<HistoryPage onNeedAuth={onNeedAuth} />} />
         <Route path="/browse" element={<BrowsePage onNeedAuth={onNeedAuth} />} />
         <Route path="/airing" element={<AiringPage />} />
         <Route path="/search" element={<SearchPage onNeedAuth={onNeedAuth} />} />

@@ -75,3 +75,46 @@ These are product decisions for Satyam, not build steps. Nothing here has been b
 - No cron, pinger or keep-alive on Kitsune, and no change to the Render plan.
 - Do not touch Ask's provider chain for perf work, and Google login stays on hold.
 - Build passing proves nothing on this repo: render the page at 320, 360, 390 and 1440 and look at it.
+
+## Phase 2, slice 1 — built 29 Dec 2026
+
+Branch `ui/jtgflix-shell`, on top of `a30d760`. Commits: see `git log` (the three
+rail landings, the Top 10 numeral, and watch history).
+
+What landed:
+
+- **Three rail landings** at `/movie`, `/tv`, `/anime` (`frontend/src/pages/RailPage.jsx`).
+  Each is the same component with a different shelf list behind it: its own hero, a
+  provider row of official streaming services, the Top 10, then themed rails. The
+  shelves are declared as data in `backend/app/rails.py` (label, one-line reason, a
+  test over a Title) and served by `GET /api/catalog/rail/{kind}`.
+- **Top 10** — rank numeral behind each card, 54px on a phone and 124px on desktop,
+  and the heading says "Top 6" when the catalogue only holds six.
+- **Watch history** — a history row is written when a title page opens and when the
+  trailer starts (`POST /api/community/history/{id}`), listed on `/history` grouped by
+  day with the progress bar and a remove control, and turned into a "Because you
+  watched X" rail. The home page's Continue watching rail reads the same table.
+- **Navigation** now leads with the landings: Home, Movies, Shows, Anime, Airing,
+  Ask, My list in the header pill; Home, Movies, Shows, Anime, Search on the phone
+  bar; Browse (with filters), Airing, Ask, My list, Watch history in the menu sheet.
+- **Provider tiles** link to `/browse?provider=<key>`, which is the browse page with
+  one more filter on it.
+
+Two things found and fixed on the way:
+
+- the home page kept the signed-out inline payload for a signed-in visitor, so
+  Continue watching and My list never appeared on a first load (`useHome` now
+  refetches once the member is known);
+- the header was transparent at every scroll position, so shelves read through the
+  wordmark (it now turns solid once the page scrolls).
+
+Known limit, not a bug: the catalogue holds **6 films**, so the Movies landing has a
+Top 6 and one shelf rather than fifteen. The page says so instead of padding itself
+with titles that are not films. Filling it is a data job (`tools/fetch_seed.py`),
+not a UI one.
+
+Screenshots at 320, 360, 390 and 1440 were taken from the built bundle with
+`frontend/scripts/phase2-shots.mjs` (it signs in as a demo member first).
+
+Next in the audit's order: collections, the player page shell, the settings modal,
+title-page depth, the search landing.

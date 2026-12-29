@@ -5,6 +5,7 @@
 //                scrollBy on it (refs give you the real DOM node)
 //   props     -> title, subtitle, items, and the callbacks passed down to cards
 import { useRef } from "react";
+import { Link } from "react-router-dom";
 import { TitleCard } from "./TitleCard";
 
 export function TitleRow({ row, onToggleWatchlist, signedIn }) {
@@ -20,9 +21,11 @@ export function TitleRow({ row, onToggleWatchlist, signedIn }) {
 
   return (
     <section className="row">
-      <header className="row__head">
+      <header className={row.href ? "row__head row__head--link" : "row__head"}>
         <div>
-          <h2>{row.title}</h2>
+          {/* A row with a page behind it gets a link on the heading, so the
+              chevron after it means something. */}
+          <h2>{row.href ? <Link to={row.href}>{row.title}</Link> : row.title}</h2>
           {row.subtitle && <p className="row__subtitle">{row.subtitle}</p>}
         </div>
         <div className="row__arrows">

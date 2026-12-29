@@ -12,12 +12,13 @@ export function fetchTitle(slug) {
   return api.get(`/api/catalog/titles/${slug}`);
 }
 
-export function browseTitles({ format, demographic, genre, story, sort } = {}) {
+export function browseTitles({ format, demographic, genre, story, provider, sort } = {}) {
   const params = new URLSearchParams();
   if (format) params.set("format", format);
   if (demographic) params.set("demographic", demographic);
   if (genre) params.set("genre", genre);
   if (story) params.set("story", story);
+  if (provider) params.set("provider", provider);
   if (sort && sort !== "popularity") params.set("sort", sort);
   const query = params.toString();
   return api.get(`/api/catalog/browse${query ? `?${query}` : ""}`);
@@ -30,6 +31,13 @@ export function searchTitles(query, genre, freeOnly) {
   if (freeOnly) params.set("free", "true");
   params.set("limit", "60");
   return api.get(`/api/catalog/search?${params.toString()}`);
+}
+
+// One rail landing: Movies, Shows or Anime. The server decides which shelves
+// the catalogue can fill and sends only those, so the page renders whatever
+// arrives instead of knowing what a "mood rail" is.
+export function fetchRail(kind) {
+  return api.get(`/api/catalog/rail/${kind}`);
 }
 
 export function fetchGenres() {

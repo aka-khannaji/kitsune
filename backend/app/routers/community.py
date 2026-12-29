@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import uuid
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Response, status
 from sqlalchemy import delete, select, text, update
@@ -34,6 +35,8 @@ from ..realtime import manager
 from ..schemas import (
     CommentIn,
     CommentOut,
+    HistoryIn,
+    HistoryOut,
     ProgressIn,
     ProgressOut,
     RatingIn,
@@ -492,3 +495,170 @@ async def put_progress(
         updated_at=current.updated_at,
         percent=percent,
     )
+
+# --- watch history ---------------------------------------------------------
+#
+# A history entry is a WatchProgress row: one row per member and title, with
+# `updated_at` as the moment it was last opened. Reusing the table means the
+# home page's Continue watching rail and the /history page can never disagree
+# about what was watched, and there is one place where a position is written.
+#
+# The write is deliberately last-write-wins, unlike put_progress above: opening
+# a title from a second device is not a conflict, it is just a newer look. The
+# optimistic lock stays on the endpoint that moves the resume point.
+
+
+def _percent(position: int, duration: int) -> float | None:
+    if not position or not duration:
+        return None
+    return round(min(100.0, 100.0 * position / max(duration, 1)), 1)
+
+
+@router.post("/history/{title_id}")
+async def record_history(
+    title_id: int,
+    payload: HistoryIn | None = None,
+    session: AsyncSession = Depends(get_session),
+    user: User = Depends(current_user),
+):
+    """Record that this member opened or played a title.
+
+    Called once when a title page opens and again when the trailer starts, so
+    the rail follows what someone actually reached for rather than what the
+    catalogue would like them to see.
+    """
+    body = payload or HistoryIn()
+    title = (await session.execute(select(Title).where(Title.id == title_id))).scalar_one_or_none()
+    if title is None:
+        raise HTTPException(404, "Title not found")
+
+    row = (
+        await session.execute(
+            select(WatchProgress).where(
+                WatchProgress.user_id == user.id, WatchProgress.title_id == title_id
+            )
+        )
+    ).scalar_one_or_none()
+
+    duration = body.duration_seconds or (title.duration or 24) * 60
+    if row is None:
+        row = WatchProgress(
+            user_id=user.id,
+            title_id=title_id,
+            episode=body.episode,
+            position_seconds=body.position_seconds,
+            duration_seconds=duration,
+        )
+        session.add(row)
+    else:
+        row.episode = body.episode
+        if body.position_seconds:
+            row.position_seconds = body.position_seconds
+        if body.duration_seconds:
+            row.duration_seconds = body.duration_seconds
+        # `onupdate` only fires when a column actually changes, and re-opening
+        # the same title changes nothing but the time. Set it out loud.
+        row.updated_at = datetime.now(timezone.utc)
+
+    await session.commit()
+    await session.refresh(row)
+    return {
+        "title_id": title_id,
+        "slug": title.slug,
+        "last_opened": row.updated_at,
+        "position_percent": _percent(row.position_seconds, row.duration_seconds),
+    }
+
+
+@router.get("/history", response_model=HistoryOut)
+async def my_history(
+    limit: int = 60,
+    session: AsyncSession = Depends(get_session),
+    user: User = Depends(current_user),
+):
+    """Everything this member has opened, newest first, plus the rail it implies.
+
+    The "because" row is built from the most recent entry's genres and leaves out
+    anything already in the history, so the shelf never repeats what is above it.
+    """
+    from .catalog import _stats_map, card
+
+    rows = (
+        await session.execute(
+            select(Title, WatchProgress)
+            .join(WatchProgress, WatchProgress.title_id == Title.id)
+            .where(WatchProgress.user_id == user.id)
+            .order_by(WatchProgress.updated_at.desc())
+            .limit(max(1, min(limit, 200)))
+        )
+    ).all()
+
+    titles = [title for title, _ in rows]
+    stats = await _stats_map(session, [title.id for title in titles])
+    watchlist = set(
+        (
+            await session.execute(
+                select(WatchlistItem.title_id).where(WatchlistItem.user_id == user.id)
+            )
+        ).scalars()
+    )
+
+    items = [
+        card(
+            title,
+            stats.get(title.id),
+            in_watchlist=title.id in watchlist,
+            progress=_percent(progress.position_seconds, progress.duration_seconds),
+        ).model_copy(update={"last_opened": progress.updated_at})
+        for title, progress in rows
+    ]
+
+    because = None
+    if titles:
+        seed = titles[0]
+        seen = {title.id for title in titles}
+        similar = list(
+            (
+                await session.execute(
+                    select(Title)
+                    .where(
+                        Title.id != seed.id,
+                        Title.id.notin_(seen),
+                        Title.genres.overlap(seed.genres or []),
+                    )
+                    .order_by(Title.popularity.desc().nullslast())
+                    .limit(12)
+                )
+            ).scalars()
+        )
+        if similar:
+            similar_stats = await _stats_map(session, [title.id for title in similar])
+            because = {
+                "key": "because",
+                "title": f"Because you watched {seed.title}",
+                "subtitle": "Same genres, a different story",
+                "kind": "poster",
+                "items": [
+                    card(title, similar_stats.get(title.id), in_watchlist=title.id in watchlist).model_dump()
+                    for title in similar
+                ],
+            }
+
+    return HistoryOut(items=items, because=because)
+
+
+@router.delete("/history/{title_id}", status_code=204)
+async def forget_history(
+    title_id: int,
+    session: AsyncSession = Depends(get_session),
+    user: User = Depends(current_user),
+):
+    """Drop one title from the history. The position goes with it: this is the
+    "forget I watched that" button, not a pause."""
+    await session.execute(
+        delete(WatchProgress).where(
+            WatchProgress.user_id == user.id, WatchProgress.title_id == title_id
+        )
+    )
+    await session.commit()
+    return Response(status_code=204)

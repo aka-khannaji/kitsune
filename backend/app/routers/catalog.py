@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from .. import airing as airing_schedule
+from .. import rails
 from ..config import settings
 from ..db import get_session
 from ..models import Comment, Rating, Title, TitleStats, WatchOffer, WatchlistItem, WatchProgress
@@ -23,6 +24,8 @@ from ..schemas import (
     HomeOut,
     OfferOut,
     ProviderGroup,
+    RailOut,
+    RailProviderOut,
     RowOut,
     TitleCard,
     TitleDetail,
@@ -161,8 +164,31 @@ async def build_home(session: AsyncSession, user: User | None):
         )
         progress_rows = [(t, p) for t, p in res.all()]
 
+    # The history rail: the last thing opened decides it. Genres are the only
+    # signal the catalogue shares between titles, so "because you watched X"
+    # means "same genres, a different story" and never the same title twice.
+    because_seed: Title | None = progress_rows[0][0] if progress_rows else None
+    because: list[Title] = []
+    if because_seed is not None:
+        seen = {t.id for t, _ in progress_rows}
+        because = list(
+            (
+                await session.execute(
+                    select(Title)
+                    .where(
+                        Title.id != because_seed.id,
+                        Title.id.notin_(seen),
+                        Title.genres.overlap(because_seed.genres or []),
+                    )
+                    .order_by(Title.popularity.desc().nullslast())
+                    .limit(12)
+                )
+            ).scalars()
+        )
+
     ids = {t.id for t in trending + top + seasonal + classics + popular + hero_pool + free_titles}
     ids |= {t.id for t, _ in progress_rows}
+    ids |= {t.id for t in because}
     stats = await _stats_map(session, sorted(ids))
 
     def make_row(key: str, label: str, titles: list[Title], subtitle: str | None = None,
@@ -185,6 +211,7 @@ async def build_home(session: AsyncSession, user: User | None):
                 title="Continue watching",
                 subtitle=f"{user.display_name}, pick up where you left off" if user else None,
                 kind="continue",
+                href="/history",
                 items=[
                     card(
                         t,
@@ -196,6 +223,15 @@ async def build_home(session: AsyncSession, user: User | None):
                 ],
             )
         )
+    if because_seed is not None and because:
+        row = make_row(
+            "because",
+            f"Because you watched {because_seed.title}",
+            because,
+            subtitle="Same genres, a different story",
+        )
+        if row:
+            rows.append(row.model_copy(update={"href": "/history"}))
     if free_titles:
         rows.append(
             RowOut(
@@ -264,6 +300,84 @@ async def search(
     return [card(t, stats.get(t.id), in_watchlist=t.id in wl, is_free=t.id in free_ids) for t in titles]
 
 
+async def _provider_tiles(session: AsyncSession, ids: list[int]) -> list[RailProviderOut]:
+    """The streaming services carrying the titles on one landing.
+
+    JustWatch lists a provider once per quality tier, so the count is distinct
+    titles rather than offer rows - otherwise "4K" would inflate a service.
+    """
+    if not ids:
+        return []
+    counted = func.count(func.distinct(WatchOffer.title_id))
+    rows = await session.execute(
+        select(WatchOffer.provider, WatchOffer.provider_key, func.min(WatchOffer.icon), counted)
+        .where(WatchOffer.title_id.in_(ids), WatchOffer.region == "IN")
+        .group_by(WatchOffer.provider, WatchOffer.provider_key)
+        .order_by(counted.desc())
+        .limit(rails.PROVIDER_TILES)
+    )
+    return [
+        RailProviderOut(provider=provider, provider_key=key, icon=icon, count=count)
+        for provider, key, icon, count in rows.all()
+    ]
+
+
+@router.get("/rail/{kind}", response_model=RailOut)
+async def rail_landing(
+    kind: str,
+    session: AsyncSession = Depends(get_session),
+    user: User | None = Depends(optional_user),
+):
+    """One rail landing: Movies, Shows or Anime.
+
+    The whole catalogue is read once and the rails are built from it in Python
+    (see app/rails.py). A landing with a shelf the catalogue cannot fill simply
+    does not carry that shelf, so no page opens on a row of two cards.
+    """
+    landing = rails.LANDINGS.get(kind)
+    if landing is None:
+        raise HTTPException(404, "No such landing")
+
+    titles = list((await session.execute(select(Title))).scalars())
+    scoped = [title for title in titles if landing.covers(title)]
+    top = rails.top_ten(scoped)
+    scoped, specs = rails.build_rows(
+        landing, titles, rails.RAILS_BY_LANDING[kind], already={title.id for title in top}
+    )
+    stats = await _stats_map(session, [title.id for title in scoped])
+    watchlist = await _watchlist_ids(session, user)
+    providers = await _provider_tiles(session, [title.id for title in scoped])
+
+    def cards(members: list[Title]) -> list[TitleCard]:
+        return [card(t, stats.get(t.id), in_watchlist=t.id in watchlist) for t in members]
+
+    rows: list[RowOut] = []
+    if top:
+        rows.append(
+            RowOut(
+                key="top",
+                title=rails.top_label(len(top)),
+                subtitle="Ranked by catalogue score",
+                kind="ranked",
+                items=cards(top),
+            )
+        )
+    for spec, members in specs:
+        rows.append(
+            RowOut(key=spec.key, title=spec.label, subtitle=spec.tagline, kind="poster", items=cards(members))
+        )
+
+    return RailOut(
+        key=landing.key,
+        label=landing.label,
+        tagline=landing.tagline,
+        total=len(scoped),
+        hero=cards(rails.hero_pool(scoped)),
+        providers=providers,
+        rows=rows,
+    )
+
+
 # The category rows on /browse. Same shape as the home page rows: a title, a
 # one-line reason, and the members. Kept here so the page has no idea what a
 # "row" is - it renders whatever the API sends.
@@ -285,6 +399,7 @@ async def browse(
     genre: str | None = None,
     story: str | None = None,
     free: bool = False,
+    provider: str | None = None,
     sort: str = Query("popularity", pattern="^(popularity|score|newest)$"),
     limit: int = Query(60, ge=1, le=120),
     session: AsyncSession = Depends(get_session),
@@ -326,6 +441,20 @@ async def browse(
             ).all()
         }
 
+    # One service's catalogue: the provider tile on a landing links here.
+    provider_ids: set[int] = set()
+    provider_label: str | None = None
+    if provider:
+        provider_rows = (
+            await session.execute(
+                select(WatchOffer.title_id, WatchOffer.provider).where(
+                    WatchOffer.region == "IN", WatchOffer.provider_key == provider
+                )
+            )
+        ).all()
+        provider_ids = {title_id for title_id, _ in provider_rows}
+        provider_label = provider_rows[0][1] if provider_rows else provider
+
     wanted = {
         "format": format or "",
         "demographic": demographic or "",
@@ -343,6 +472,8 @@ async def browse(
         if wanted["story"] and skip != "story" and wanted["story"] not in (row.tags or []):
             return False
         if free and row.id not in free_ids:
+            return False
+        if provider and row.id not in provider_ids:
             return False
         return True
 
@@ -429,7 +560,7 @@ async def browse(
         return sorted(subset, key=lambda row: row.popularity or 0, reverse=True)
 
     matched = ordered([row for row in rows if matches(row)])
-    active = any(wanted.values()) or free
+    active = any(wanted.values()) or free or bool(provider)
 
     # The page opens on the home-page shape: a hero and category rows. The flat
     # result list is only used once a filter is chosen, which is also when the
@@ -465,6 +596,7 @@ async def browse(
         ]
 
     return BrowseOut(
+        provider_label=provider_label,
         total=len(matched),
         hero=cards(hero_rows),
         rows=[

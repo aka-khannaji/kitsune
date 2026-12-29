@@ -30,7 +30,7 @@ const INLINE_HOME = inlineHomePayload();
 // short backoff turn that into a slow load instead of an error page.
 const RETRY_DELAYS = [600, 1800];
 
-export function useHome() {
+export function useHome(user) {
   const [data, setData] = useState(INLINE_HOME);
   const [loading, setLoading] = useState(!INLINE_HOME);
   const [error, setError] = useState(null);
@@ -38,8 +38,11 @@ export function useHome() {
 
   useEffect(() => {
     let cancelled = false;
-    // The inline payload is the whole first load: no fetch, no flash.
-    if (INLINE_HOME && reloadKey === 0) return undefined;
+    // The inline payload is the whole first load: no fetch, no flash - but it
+    // is the signed-out payload, because the HTML request carries no token. As
+    // soon as we know someone is signed in, fetch their own home: Continue
+    // watching, Because you watched and My list only exist per member.
+    if (INLINE_HOME && reloadKey === 0 && !user) return undefined;
     setLoading(true);
 
     const attempt = (index) =>
@@ -67,7 +70,7 @@ export function useHome() {
     return () => {
       cancelled = true;
     };
-  }, [reloadKey]);
+  }, [reloadKey, user]);
 
   const reload = useCallback(() => setReloadKey((n) => n + 1), []);
 

@@ -92,6 +92,8 @@ class TitleCard(BaseModel):
     in_watchlist: bool = False
     progress_percent: float | None = None
     free: bool = False
+    # Only the history endpoints fill this in: when the title was last opened.
+    last_opened: datetime | None = None
 
 
 class FacetValue(BaseModel):
@@ -114,17 +116,58 @@ class RowOut(BaseModel):
     title: str
     subtitle: str | None = None
     kind: str = "poster"  # poster | continue | ranked
+    # Where the heading's chevron goes, when the row has a page behind it.
+    href: str | None = None
     items: list[TitleCard]
 
 
 class BrowseOut(BaseModel):
     total: int
+    # Set only when the page was opened from a provider tile, so the applied
+    # chip can say "Crunchyroll" instead of the provider key.
+    provider_label: str | None = None
     # the page is a browse page first: a hero and category rows, the way the
     # home page is built. `items` is only filled when filters are active.
     hero: list[TitleCard] = []
     rows: list["RowOut"] = []
     items: list[TitleCard] = []
     groups: list[FacetGroup]
+
+
+class RailProviderOut(BaseModel):
+    """One streaming service on a landing's provider row."""
+
+    provider: str
+    provider_key: str
+    icon: str | None = None
+    count: int
+
+
+class RailOut(BaseModel):
+    """One rail landing: hero, provider row, Top 10 and the themed rails."""
+
+    key: str
+    label: str
+    tagline: str
+    total: int
+    hero: list[TitleCard]
+    providers: list[RailProviderOut] = []
+    rows: list["RowOut"] = []
+
+
+class HistoryOut(BaseModel):
+    """What this member has opened, newest first, plus the rail it implies."""
+
+    items: list[TitleCard]
+    because: "RowOut | None" = None
+
+
+class HistoryIn(BaseModel):
+    """A play or an open. Both are the same row; a play carries a position."""
+
+    position_seconds: int = Field(default=0, ge=0)
+    duration_seconds: int | None = Field(default=None, gt=0, le=36000)
+    episode: int = Field(default=1, ge=1, le=5000)
 
 
 class AiringEpisodeOut(BaseModel):

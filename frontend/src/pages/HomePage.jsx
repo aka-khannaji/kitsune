@@ -20,8 +20,11 @@ import { toggleWatchlistItem } from "../store/librarySlice";
 const GENRES = ["Action", "Adventure", "Comedy", "Drama", "Fantasy", "Mystery", "Romance", "Sci-Fi", "Slice of Life", "Sports", "Supernatural", "Thriller"];
 
 export function HomePage({ onNeedAuth }) {
-  const { data, loading, error, reload } = useHome();
   const { user } = useAuth();
+  // `user` goes into the hook so a signed-in visitor gets their own home
+  // payload (Continue watching and Because you watched) instead of the
+  // signed-out one the HTML was built with.
+  const { data, loading, error, reload } = useHome(user?.id || null);
   const dispatch = useDispatch();
 
   function toggleWatchlist(item, inList) {

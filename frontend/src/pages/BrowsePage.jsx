@@ -41,13 +41,16 @@ export function BrowsePage({ onNeedAuth }) {
 
   const active = Object.fromEntries(FACETS.map((key) => [key, params.get(key) || ""]));
   const sort = params.get("sort") || "popularity";
-  const applied = FACETS.filter((key) => active[key]);
+  // The provider tiles on the three landings link here with ?provider=<key>, so
+  // one service's catalogue is the same page with one more filter on it.
+  const provider = params.get("provider") || "";
+  const applied = [...FACETS.filter((key) => active[key]), ...(provider ? ["provider"] : [])];
   const activeCount = applied.length;
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    browseTitles({ ...active, sort })
+    browseTitles({ ...active, provider, sort })
       .then((payload) => {
         if (!cancelled) setData(payload);
       })
@@ -61,7 +64,7 @@ export function BrowsePage({ onNeedAuth }) {
       cancelled = true;
     };
     // One dependency per facet: the object above is rebuilt on every render.
-  }, [active.format, active.demographic, active.genre, active.story, sort]);
+  }, [active.format, active.demographic, active.genre, active.story, provider, sort]);
 
   // The sheet is a dialog: Escape closes it and the page behind it holds still.
   useEffect(() => {
@@ -89,6 +92,8 @@ export function BrowsePage({ onNeedAuth }) {
 
   function setFacet(key, value) {
     const next = { ...active, [key]: active[key] === value ? "" : value };
+    if (key === "provider") next.provider = provider === value ? "" : value;
+    else next.provider = provider;
     if (sort !== "popularity") next.sort = sort;
     writeParams(next);
   }
@@ -116,6 +121,9 @@ export function BrowsePage({ onNeedAuth }) {
 
   const groups = data?.groups || [];
   const labelFor = (key, value) => {
+    // The provider name comes from the API with the results, so the chip reads
+    // "Crunchyroll" rather than the key the URL carries.
+    if (key === "provider") return data?.provider_label || value;
     const group = groups.find((entry) => entry.key === key);
     const match = group?.values.find((entry) => entry.value === value);
     return match?.label || value;

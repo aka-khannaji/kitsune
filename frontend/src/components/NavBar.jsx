@@ -1,15 +1,18 @@
 // src/components/NavBar.jsx
 //
-// One header for the whole app. It used to swap between a transparent bar that
-// floated over the home hero and a solid bar everywhere else, which made the
-// same site look like two different apps. It is now always the same solid bar,
-// and the hero starts below it.
+// One header for the whole app: the mark, a floating pill of the five
+// destinations a streaming service is browsed by, the search field, and the
+// account. On a phone it is the mark plus two round buttons and the menu sheet,
+// because the bottom bar already carries the destinations there.
+//
+// Movies, Shows and Anime are separate landings (see pages/RailPage.jsx); the
+// filter drawer, the airing calendar, Ask and My list live in the menu.
 //
 // React concepts:
 //   useNavigate -> react-router's way to change the URL from code
 //   NavLink     -> <a> that knows when it is the active page
 //   useAuth()   -> our own hook, reads the logged-in user from context
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { InstallButton } from "./InstallButton";
@@ -37,8 +40,19 @@ export function NavBar({ onOpenAuth }) {
   // does not fit lives behind the second one. The five-item bottom bar already
   // carries the destinations, so the header never competes with it.
   const [menuOpen, setMenuOpen] = useState(false);
+  // Over a hero the header floats and stays transparent; once the page has
+  // scrolled it takes a solid background, or the shelves read through the
+  // wordmark. Same behaviour as the reference, and it keeps text legible.
+  const [scrolled, setScrolled] = useState(false);
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   function submitSearch(event) {
     event.preventDefault();
@@ -47,7 +61,7 @@ export function NavBar({ onOpenAuth }) {
   }
 
   return (
-    <header className="nav">
+    <header className={scrolled ? "nav nav--solid" : "nav"}>
       <Link to="/" className="nav__brand">
         <FoxMark />
         <span>KITSUNE</span>
@@ -57,7 +71,9 @@ export function NavBar({ onOpenAuth }) {
         <NavLink to="/" end>
           Home
         </NavLink>
-        <NavLink to="/browse">Browse</NavLink>
+        <NavLink to="/movie">Movies</NavLink>
+        <NavLink to="/tv">Shows</NavLink>
+        <NavLink to="/anime">Anime</NavLink>
         <NavLink to="/airing">Airing</NavLink>
         <NavLink to="/ask">Ask Kitsune</NavLink>
         <NavLink to="/my-list">My list</NavLink>
@@ -106,13 +122,26 @@ export function NavBar({ onOpenAuth }) {
       {menuOpen && (
         <div className="nav__sheet" role="menu">
           <p className="nav__sheet-region">Streaming availability: IN</p>
+          {/* The bar carries the five landings; everything else is here. */}
+          <Link to="/history" onClick={() => setMenuOpen(false)}>
+            Watch history
+          </Link>
+          <Link to="/my-list" onClick={() => setMenuOpen(false)}>
+            My list
+          </Link>
+          <Link to="/airing" onClick={() => setMenuOpen(false)}>
+            This week's airing
+          </Link>
+          <Link to="/ask" onClick={() => setMenuOpen(false)}>
+            Ask Kitsune
+          </Link>
+          <Link to="/browse" onClick={() => setMenuOpen(false)}>
+            Browse with filters
+          </Link>
           <InstallButton />
           {user ? (
             <>
               <p className="nav__sheet-name">{user.display_name}</p>
-              <Link to="/my-list" onClick={() => setMenuOpen(false)}>
-                My list
-              </Link>
               <button type="button" onClick={signOut}>
                 Sign out
               </button>
@@ -144,6 +173,7 @@ export function NavBar({ onOpenAuth }) {
             <div className="nav__menu">
               <p className="nav__menu-name">{user.display_name}</p>
               <Link to="/my-list">My list</Link>
+              <Link to="/history">Watch history</Link>
               <button type="button" onClick={signOut}>
                 Sign out
               </button>

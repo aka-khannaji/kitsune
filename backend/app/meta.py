@@ -57,6 +57,22 @@ STATIC_PAGES: dict[str, dict] = {
         "title": "My list - Kitsune",
         "description": "The titles you saved on Kitsune.",
     },
+    "/movie": {
+        "title": "Movies - Kitsune",
+        "description": "Anime films in the catalogue: what is new, what is highest rated, and where to watch each one in India.",
+    },
+    "/tv": {
+        "title": "Shows - Kitsune",
+        "description": "Anime series by mood: war, sci-fi, school, mystery, romance and everything worth bingeing this weekend.",
+    },
+    "/anime": {
+        "title": "All anime - Kitsune",
+        "description": "The whole Kitsune catalogue on one page: films and series, new this season and the classics.",
+    },
+    "/history": {
+        "title": "Watch history - Kitsune",
+        "description": "What you opened on Kitsune, newest first, and what to watch next because of it.",
+    },
 }
 
 SITE_JSONLD = {

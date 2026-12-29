@@ -18,6 +18,7 @@ import { LoadingBar } from "../components/LoadingBar";
 import { useAuth } from "../hooks/useAuth";
 import { useLiveRoom } from "../hooks/useLiveRoom";
 import { postComment } from "../api/community";
+import { recordHistory } from "../api/history";
 import {
   hydrateFromTitle,
   saveRating,
@@ -63,6 +64,14 @@ export function TitlePage({ onNeedAuth }) {
     // list, so the store takes those two from here instead of asking again.
     dispatch(hydrateFromTitle(title));
   }, [title, dispatch]);
+
+  // Opening a title is a history entry. It is a best-effort write: a failure
+  // here must never put an error over a page someone is reading, so the
+  // rejection is swallowed and the rail simply misses one visit.
+  useEffect(() => {
+    if (!title || !user) return;
+    recordHistory(title.id).catch(() => {});
+  }, [title?.id, user]);
 
   // The tab title follows the title being looked at. The server writes the same
   // thing into the HTML for crawlers; see backend/app/meta.py.
@@ -189,7 +198,15 @@ export function TitlePage({ onNeedAuth }) {
             </div>
             <div className="hero__actions">
               {hasTrailer ? (
-                <button type="button" className="btn btn--primary" onClick={() => setTrailerOpen(true)}>
+                <button
+                  type="button"
+                  className="btn btn--primary"
+                  onClick={() => {
+                    setTrailerOpen(true);
+                    // A play moves the title back to the top of the history.
+                    if (user && title) recordHistory(title.id).catch(() => {});
+                  }}
+                >
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M8 5l12 7-12 7z" fill="currentColor" />
                   </svg>
