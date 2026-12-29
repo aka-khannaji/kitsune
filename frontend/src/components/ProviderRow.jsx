@@ -65,8 +65,8 @@ export function ProviderRow({ providers, label = "Streaming on" }) {
             key={group.key}
             to={`/browse?provider=${encodeURIComponent(group.key)}`}
             className={`provider-tile${group.wide ? " provider-tile--wide" : ""}`}
-            title={`${group.name} - ${group.count} ${group.count === 1 ? "title" : "titles"}`}
-            aria-label={`${group.name}: ${group.count} ${group.count === 1 ? "title" : "titles"}`}
+            title={group.name}
+            aria-label={`${group.name}, ${group.count} ${group.count === 1 ? "title" : "titles"}`}
           >
             {group.src ? (
               <img src={group.src} alt="" loading="lazy" />
