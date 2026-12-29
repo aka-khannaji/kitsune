@@ -35,14 +35,16 @@ export function HomePage({ onNeedAuth }) {
   }
 
   // First paint: keep the page's shape with a skeleton instead of a blank flash.
-  if (loading && !data) {
+  // A cold catalogue retries twice behind the skeleton, so this also covers the
+  // case where the first answer was a 500.
+  if (!data && !error) {
     return <SkeletonHome />;
   }
 
-  if (error) {
+  if (error && !data) {
     return (
       <div className="page-loading">
-        <p>Could not load the catalogue: {error}</p>
+        <p>The catalogue is taking a moment to wake up.</p>
         <button type="button" className="btn btn--primary" onClick={reload}>
           Try again
         </button>

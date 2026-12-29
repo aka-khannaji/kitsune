@@ -129,6 +129,12 @@ async def home(
     session: AsyncSession = Depends(get_session),
     user: User | None = Depends(optional_user),
 ):
+    return await build_home(session, user)
+
+
+async def build_home(session: AsyncSession, user: User | None):
+    """The home payload. Also called by the HTML route, which inlines it so the
+    first paint does not wait for a second round trip."""
     wl = await _watchlist_ids(session, user)
 
     trending = await _titles_by_bucket(session, "trending", 24)

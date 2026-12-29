@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import time
 from contextlib import asynccontextmanager
@@ -18,7 +19,8 @@ from . import meta
 from .config import settings
 from .db import Base, engine, get_session, pool_snapshot
 from .graphql_api import graphql_router
-from .models import Title
+from .models import Title, User
+from .security import optional_user
 from .realtime import manager
 from .routers import assistant, auth, catalog, community, leads, ws
 
@@ -182,7 +184,10 @@ async def cache_headers(request, call_next):
     if path.startswith("/assets/"):
         response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
     elif path.startswith("/media/"):
-        response.headers["Cache-Control"] = "public, max-age=604800"
+        # Poster and banner filenames carry the AniList id and do not change, so
+        # a repeat visit should not revalidate them at all. A week bounds how
+        # long replaced artwork can stay stale.
+        response.headers["Cache-Control"] = "public, max-age=604800, immutable"
     elif path.endswith("/") or "." not in path.rsplit("/", 1)[-1]:
         response.headers["Cache-Control"] = "no-cache"
     return response
@@ -256,6 +261,52 @@ async def health(request: Request):
             "comments_per_minute": settings.rate_limit_per_minute // 3 or 20,
         },
     }
+
+
+# One home payload, rebuilt at most every 20 seconds. The rows change when the
+# catalogue is re-seeded, not per request, and this keeps the HTML route from
+# running five queries on every visit.
+_HOME_PAYLOAD: dict = {"at": 0.0, "payload": None}
+
+
+async def _home_payload(session) -> dict | None:
+    import time as _time
+
+    from .routers import catalog as catalog_router
+
+    now = _time.monotonic()
+    if _HOME_PAYLOAD["payload"] is not None and now - _HOME_PAYLOAD["at"] < 20:
+        return _HOME_PAYLOAD["payload"]
+    try:
+        payload = await catalog_router.build_home(session, None)
+    except Exception as exc:  # a cold database must not break the HTML
+        print(f"[home] inline payload skipped: {type(exc).__name__}: {exc}", flush=True)
+        return _HOME_PAYLOAD["payload"]
+    if hasattr(payload, "model_dump"):
+        payload = payload.model_dump(mode="json")
+    _HOME_PAYLOAD["payload"] = payload
+    _HOME_PAYLOAD["at"] = now
+    return payload
+
+
+async def _inject_home_payload(html: str, session, user) -> str:
+    if user is not None:
+        return html
+    payload = await _home_payload(session)
+    if not payload:
+        return html
+    hero = (payload.get("hero") or [{}])[0]
+    art = hero.get("banner") or hero.get("poster")
+    head_extra = ""
+    if art:
+        head_extra = (
+            f'<link rel="preload" as="image" href="{art}" fetchpriority="high" />'
+        )
+    data = json.dumps(payload, separators=(",", ":"))
+    # </script> inside JSON would close the tag early.
+    data = data.replace("</", "<\\/")
+    block = '<script id="kitsune-home" type="application/json">' + data + "</script>"
+    return html.replace("</head>", head_extra + "</head>", 1).replace("</body>", block + "</body>", 1)
 
 
 DIST = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
@@ -355,7 +406,12 @@ if (DIST / "index.html").exists():
         return Response(status_code=204)
 
     @app.get("/{full_path:path}", include_in_schema=False)
-    async def spa(full_path: str, request: Request, session: AsyncSession = Depends(get_session)):
+    async def spa(
+        full_path: str,
+        request: Request,
+        session: AsyncSession = Depends(get_session),
+        user: User | None = Depends(optional_user),
+    ):
         """Single-page-app fallback.
 
         Every route gets the same bundle, but not the same <head>: a crawler
@@ -390,8 +446,21 @@ if (DIST / "index.html").exists():
             page = meta.page_for_missing(path, base)
             status = 404
 
+        html = meta.inject(INDEX_HTML, page, base)
+
+        # The home page's data goes into the HTML itself. Without this the first
+        # paint waits for the bundle, then for /api/catalog/home, then for the
+        # hero image: three round trips before the largest element is on screen.
+        # Only for "/" and only for a signed-out visitor - the payload carries
+        # per-user rows for a signed-in one, so it must not be shared.
+        if path == "/":
+            try:
+                html = await _inject_home_payload(html, session, user)
+            except Exception as exc:  # never break the page for a warm-up
+                print(f"[home] inline payload failed: {type(exc).__name__}: {exc}", flush=True)
+
         return HTMLResponse(
-            meta.inject(INDEX_HTML, page, base),
+            html,
             status_code=status,
             headers={"Cache-Control": "no-cache"},
         )
