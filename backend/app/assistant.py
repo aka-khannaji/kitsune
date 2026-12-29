@@ -34,6 +34,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from . import guard, taste
+from . import retrieval as rag
 from .config import settings
 from .ratelimit import TokenPacer
 from .anilist import search_anime
@@ -844,9 +845,9 @@ async def ask(session: AsyncSession, question: str, user=None) -> dict:
             "provider": provider.name,
             "model": provider.model,
             "intro": str(answer.get("intro") or "").replace("\u2011", "-").strip()[:240],
-            "understood": filters.describe(),
+            "understood": query.describe(),
             "widened": widened,
-            "applied": applied.describe(),
+            "applied": query.describe(),
             "picks": picks,
             "note": None,
             "remaining": max(0, remaining - 1),
@@ -1356,6 +1357,103 @@ def pick_from_result(item: dict, reason: str) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# Catalogue retrieval
+# ---------------------------------------------------------------------------
+
+
+async def catalogue_rows(session: AsyncSession) -> list[Title]:
+    """Every title we store. The catalogue is small enough (78 rows today) that
+    reading it once per question beats a search that can miss a good answer."""
+    return list((await session.execute(select(Title))).scalars())
+
+
+def filters_from(query: rag.AskQuery) -> Filters:
+    """The old `Filters` shape, so the prompt and the page keep their fields."""
+    return Filters(
+        genres=list(query.genres),
+        max_episodes=query.max_episodes,
+        min_episodes=query.min_episodes,
+        year_from=query.year_from,
+        year_to=query.year_to,
+        format=(query.formats[0] if query.formats else None),
+        free_only=query.free_in_india,
+        best_first=query.best_first,
+        like_title=query.like_title,
+    )
+
+
+def _grounded_reason(row: Title) -> str:
+    """A reason built only from the row: what the catalogue actually records."""
+    return " · ".join(rag.grounding(row))
+
+
+_UNSUPPORTED = re.compile(
+    r"\b(studio|studios|shounen|shonen|seinen|josei|shoujo|shojo|demographic|directed by|"
+    r"produced by|animation by|manga by|light novel by|tagged|tags)\b",
+    re.IGNORECASE,
+)
+
+
+def grounded_reason(reason: str, row: Title) -> str:
+    """Keep a model's reason only if it stays inside the row.
+
+    The catalogue has no studio, tag or demographic field, so a reason that
+    names one is claiming something we cannot back. Those clauses are dropped;
+    if nothing survives, the row's own fields become the reason.
+    """
+    text = " ".join(str(reason or "").split())
+    if not text:
+        return _grounded_reason(row)
+    clauses = [c.strip() for c in re.split(r"(?<=[.;])\s+", text) if c.strip()]
+    kept = [c for c in clauses if not _UNSUPPORTED.search(c)]
+    if not kept:
+        return _grounded_reason(row)
+    return " ".join(kept)[:240]
+
+
+def fallback_answer(
+    question: str,
+    rows: list[Title],
+    free_ids: set[int] | None = None,
+    previous: rag.AskQuery | None = None,
+    note: str = "",
+) -> dict:
+    """What the page shows when no model can answer.
+
+    The retrieval is the part that does the work, so the fallback carries the
+    same picks with the same grounded reasons and the same honest label about
+    what it could not meet - only the written intro is missing.
+    """
+    free_ids = free_ids or set()
+    query = rag.understand(question, previous)
+    result = rag.search(rows, query, limit=6)
+    picks = [
+        _pick_payload(title, _grounded_reason(title), title.id in free_ids)
+        for title in result.picks
+    ]
+    gap = rag.explain(query, result)
+    bits = [b for b in (note, gap) if b]
+    if not picks:
+        bits.append("Nothing in the catalogue matches that, and nothing close enough to show.")
+    return {
+        "mode": "fallback",
+        "provider": None,
+        "model": None,
+        "source": "catalogue",
+        "intro": (
+            "The assistant is offline right now, so this is the catalogue's own answer: "
+            "the titles that fit what you asked, with the fields they were picked on."
+        ),
+        "understood": query.describe(),
+        "widened": result.widened,
+        "applied": query.describe(),
+        "picks": picks,
+        "note": "; ".join(bits) or None,
+        "remaining": 0,
+    }
+
+
+# ---------------------------------------------------------------------------
 # Streaming
 #
 # Everything above builds a complete answer and returns it. The functions below
@@ -1628,42 +1726,43 @@ async def ask_stream(session: AsyncSession, question: str, user=None):
         yield {"type": "done", "answer": {**stored, "mode": "cache", "remaining": remaining}}
         return
 
-    filters = parse_question(question)
+    # Retrieval is ours: the question becomes named constraints, the whole
+    # catalogue is filtered against them, and the model only writes prose about
+    # the rows that survived. It never chooses what counts as a match.
+    rows = await catalogue_rows(session)
+    query = rag.understand(question)
     named = await find_named_title(session, question)
     if named is not None:
-        filters.like_title = named.title
-    local_titles, applied = await retrieve(session, filters)
+        query.like_title = named.title
+        # "something like X": lean on what X is, and never answer with X.
+        if not query.genres and named.genres:
+            query.genres = list(named.genres[:2])
+    found = rag.search(rows, query, limit=8)
+    if named is not None:
+        found.picks = [t for t in found.picks if t.id != named.id][:6] or found.picks
     if profile.has_signal:
-        local_titles = taste.rank(local_titles, profile)
-    widened = applied is not filters
+        found.picks = taste.rank(found.picks, profile)
+    local_titles = found.picks
+    filters = filters_from(query)
+    applied = filters
+    widened = found.widened
+    gap_note = rag.explain(query, found)
     local_free = await _free_ids(session, [title.id for title in local_titles])
     remaining = await _remaining_for(session, chain)
 
     yield {
         "type": "start",
-        "understood": filters.describe(),
+        "understood": query.describe(),
         "widened": widened,
-        "applied": applied.describe(),
+        "applied": query.describe(),
+        "note": gap_note,
         "providers": [provider.name for provider in chain],
     }
 
     def fallback(note: str) -> dict:
-        return {
-            "mode": "fallback",
-            "provider": None,
-            "model": None,
-            "source": "catalogue",
-            "intro": (
-                "The assistant is offline right now. These are the catalogue's most popular titles, "
-                "not a match for what you asked."
-            ),
-            "understood": filters.describe(),
-            "widened": widened,
-            "applied": applied.describe(),
-            "picks": [_pick_payload(title, "", title.id in local_free) for title in local_titles[:5]],
-            "note": note + (" Nothing matched every part of that, so these are the closest." if widened else ""),
-            "remaining": remaining,
-        }
+        payload = fallback_answer(question, rows, local_free, note=note)
+        payload["remaining"] = remaining
+        return payload
 
     def personal_fallback(note: str) -> dict:
         return _personalise(fallback(note), profile, user is not None)
@@ -1737,31 +1836,14 @@ async def ask_stream(session: AsyncSession, question: str, user=None):
             continue
 
         try:
-            # Phase one: prefer the filters the question already gave us. The
-            # model only chooses them when the parser found nothing to search on.
-            tool_args = local_filters(filters, named)
-            if tool_args:
-                print(f"[ask] filters from the parser: {tool_args}", flush=True)
-            else:
-                if not await pacer_for(provider).spend(1000, max_wait=20.0):
-                    raise RuntimeError("token budget busy for the filter call")
-                tool_args = await choose_filters(provider, question, filters)
-            results = await anilist_search(session, tool_args)
-            source = "anilist"
-
-            # "something like Demon Slayer" must not answer with Demon Slayer.
-            if named is not None:
-                target = named.title.lower()
-                results = [
-                    item
-                    for item in results
-                    if target not in item["title"].lower() and item["title"].lower() not in target
-                ]
+            # No filter model call and no AniList search any more: the
+            # retrieval above already decided the candidates, so one model call
+            # writes the answer and one fewer request leaves the free quota for
+            # actual answers.
+            results = [local_to_result(title) for title in local_titles]
+            source = "catalogue"
             if not results:
-                results = [local_to_result(title) for title in local_titles[:12]]
-                source = "catalogue"
-            if not results:
-                raise RuntimeError("no results from AniList or the local catalogue")
+                raise RuntimeError("nothing in the catalogue matched")
 
             facts = set_facts(results)
             messages = build_answer_messages(question, results, filters, facts, profile)
@@ -1806,7 +1888,9 @@ async def ask_stream(session: AsyncSession, question: str, user=None):
             result = by_id.get(item.get("id"))
             if result is None:  # an id the tool never returned - drop it
                 continue
-            reason = str(item.get("reason") or "").replace("\u2011", "-").strip()[:240]
+            raw_reason = str(item.get("reason") or "").replace("\u2011", "-").strip()
+            row = next((t for t in local_titles if t.id == -result["anilist_id"]), None)
+            reason = grounded_reason(raw_reason, row) if row is not None else raw_reason[:240]
             picks.append(pick_from_result(result, reason))
 
         if not picks:
@@ -1830,7 +1914,7 @@ async def ask_stream(session: AsyncSession, question: str, user=None):
             "applied": applied.describe(),
             "picks": picks,
             "sections": clean_sections(answer.get("sections"), {pick["id"] for pick in picks}),
-            "note": None,
+            "note": gap_note,
             "remaining": max(0, remaining - 1),
         }
         result_payload = _personalise(result_payload, profile, user is not None)

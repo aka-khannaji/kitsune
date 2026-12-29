@@ -92,6 +92,17 @@ EXCLUSION_GENRES = {
     "romance": ["Romance"],
 }
 
+# What a person says, kept apart from what a synopsis says: "not a fighter"
+# means the genre, while the word "fight" in a synopsis means nothing on its own.
+EXCLUSION_TRIGGERS = {
+    "harem": ("harem", "harem anime"),
+    "isekai": ("isekai", "another world", "reincarnated", "reincarnation"),
+    "mecha": ("mecha", "mechs", "giant robot"),
+    "fighter": ("fighter", "fighting", "battle shounen", "battle shonen", "brawler", "martial arts"),
+    "horror": ("horror", "scary"),
+    "romance": ("romance", "romantic", "love story"),
+}
+
 EXCLUSION_WORDS = {
     "harem": ("harem",),
     "isekai": ("isekai", "reincarnated", "another world"),
@@ -221,7 +232,7 @@ def understand(question: str, previous: AskQuery | None = None) -> AskQuery:
             q.wants.append(name)
 
     # "not a fighter", "no harem", "anything but horror"
-    for name, words in EXCLUSION_WORDS.items():
+    for name, words in EXCLUSION_TRIGGERS.items():
         for word in words:
             if re.search(rf"\b(no|not|without|except|anything but|other than)\b[^.]{{0,20}}\b{re.escape(word)}", text):
                 if name not in q.exclude:
@@ -350,13 +361,15 @@ def _meets(row, q: AskQuery, name: str) -> bool:
                 return False
         return True
     if name == "max_episodes":
-        episodes = _get(row, "episodes")
         if _get(row, "format") == "MOVIE":
             return True
-        return episodes is None or episodes <= q.max_episodes
+        episodes = _get(row, "episodes")
+        # An episode count the catalogue does not store cannot be promised to
+        # be short.
+        return episodes is not None and episodes <= q.max_episodes
     if name == "min_episodes":
         episodes = _get(row, "episodes")
-        return episodes is None or episodes >= q.min_episodes
+        return episodes is not None and episodes >= q.min_episodes
     if name == "year":
         year = _get(row, "year")
         if year is None:
