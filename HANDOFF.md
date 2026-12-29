@@ -193,3 +193,18 @@ class and a data attribute on `<html>`), so the CSS can read them without every
 component subscribing.
 
 Next: title-page depth, then the search landing.
+
+
+### Player layout correction (29 Dec, evening)
+
+The playing state looked broken in the screenshots taken at deviceScaleFactor 2:
+the embed sat small in a corner. It was the capture, not the page - in headless
+Chrome a cross-origin iframe under a scaled mobile emulation gets a layout
+viewport divided by the scale factor (390 -> 195), so YouTube laid itself out at
+half size. Measured at 1x, the iframe is 390x700 and YouTube's video element is
+390 wide inside it.
+
+What did change, and stays: the chrome and the note now have their own grid rows
+instead of being overlaid on the stage, so nothing of ours sits over the embed's
+own title or controls, and the iframe carries real width/height attributes.
+`frontend/scripts/player-shots.mjs` captures at 1x for that reason.

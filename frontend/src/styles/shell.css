@@ -1745,14 +1745,19 @@ body {
 .player-page__stage {
   position: relative;
   grid-column: 1;
-  grid-row: 1 / 3;
-  background: #05070b;
+  grid-row: 2;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  background: #000;
   overflow: hidden;
 }
 
 .player-page__poster {
   position: absolute;
   inset: 0;
+  grid-column: 1;
+  grid-row: 1;
   /* The play control sits in the middle of the picture, not under the chrome. */
   display: grid;
   place-items: center;
@@ -1776,8 +1781,16 @@ body {
     linear-gradient(180deg, rgba(5, 7, 11, 0.85) 0%, rgba(5, 7, 11, 0.25) 35%, rgba(5, 7, 11, 0.9) 100%);
 }
 
-/* Absolute, so the embed fills the screen instead of sitting at the size the
-   iframe defaults to. */
+/* The video is letterboxed inside the stage at its own 16:9 shape, the way a
+   player does on a portrait phone: bars above and below, never a cropped or
+   shrunken picture. The chrome and the note sit in their own rows, so nothing
+   of ours is ever laid over the embed's own title or controls. */
+.player-page__video {
+  position: absolute;
+  inset: 0;
+  background: #000;
+}
+
 .player-page__frame {
   position: absolute;
   inset: 0;
@@ -1785,12 +1798,6 @@ body {
   height: 100%;
   border: 0;
   background: #000;
-}
-
-/* While the video plays, the note steps aside: it would sit over the player's
-   own controls, and the honest label is still in the chrome above. */
-.player-page--playing .player-page__note {
-  display: none;
 }
 
 /* The play control is the only thing on the poster, and it says what it plays. */
@@ -1831,11 +1838,12 @@ body {
   z-index: 3;
   grid-column: 1;
   grid-row: 1;
+  border-bottom: 1px solid var(--shell-line);
   display: flex;
   align-items: center;
   gap: 14px;
   padding: 16px var(--shell-pad);
-  background: linear-gradient(180deg, rgba(5, 7, 11, 0.92) 0%, rgba(5, 7, 11, 0) 100%);
+  background: #080b11;
 }
 
 .player-page__back {
@@ -1916,7 +1924,8 @@ body {
   font-size: 12px;
   line-height: 1.5;
   color: var(--shell-dim);
-  background: linear-gradient(0deg, rgba(5, 7, 11, 0.95) 0%, rgba(5, 7, 11, 0) 100%);
+  background: #080b11;
+  border-top: 1px solid var(--shell-line);
 }
 
 .player-page__empty {

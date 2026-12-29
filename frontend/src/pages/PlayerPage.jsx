@@ -78,15 +78,22 @@ export function PlayerPage() {
     <main className={`player-page${started ? " player-page--playing" : ""}`}>
       <div className="player-page__stage">
         {hasTrailer && started ? (
-          <iframe
-            className="player-page__frame"
-            src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(
-              String(title.trailer.id).trim(),
-            )}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
-            title={`${title.title} trailer`}
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowFullScreen
-          />
+          // The frame is given its real 16:9 size as attributes and then fitted
+          // by CSS. Without the attributes the embed can lay itself out at its
+          // own default size in the corner of the box.
+          <div className="player-page__video">
+            <iframe
+              className="player-page__frame"
+              width="1280"
+              height="720"
+              src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(
+                String(title.trailer.id).trim(),
+              )}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
+              title={`${title.title} trailer`}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            />
+          </div>
         ) : (
           <div className="player-page__poster" style={{ "--accent": title.accent || "#ff3d5a" }}>
             {art && <img src={art} alt="" />}
