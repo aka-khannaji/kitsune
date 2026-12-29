@@ -470,7 +470,7 @@ if (DIST / "index.html").exists():
         status = 200
         parts = [piece for piece in path.split("/") if piece]
 
-        if len(parts) == 2 and parts[0] == "title":
+        if len(parts) == 2 and parts[0] in {"title", "watch"}:
             title = await _title_for_meta(request, session, parts[1])
             if title is _UNAVAILABLE:
                 # The database has not answered yet. The page itself still loads and

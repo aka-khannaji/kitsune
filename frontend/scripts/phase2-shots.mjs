@@ -26,6 +26,9 @@ const PAGES = [
   ["collections-more", "/collections", 520],
   ["collection", "/collection/attack-on-titan", 0],
   ["collection-more", "/collection/attack-on-titan", 520],
+  ["player", "/watch/attack-on-titan", 0],
+  ["player-play", "/watch/attack-on-titan", "play"],
+  ["player-note", "/watch/your-name", 0],
 ];
 
 const VIEWPORTS = [
@@ -74,7 +77,13 @@ try {
     for (const [name, path, scroll] of PAGES) {
       await page.goto(`${BASE}${path}`, { waitUntil: "networkidle2" });
       await page.evaluate(() => document.fonts && document.fonts.ready);
-      if (scroll) {
+      if (scroll === "play") {
+        // Press play, so the shot is the player after the tap rather than the
+        // poster in front of it.
+        await page.waitForSelector(".player-page__play", { timeout: 10000 });
+        await page.click(".player-page__play");
+        await new Promise((resolve) => setTimeout(resolve, 1800));
+      } else if (scroll) {
         await page.evaluate((y) => window.scrollTo(0, y), scroll);
         await new Promise((resolve) => setTimeout(resolve, 450));
       } else {

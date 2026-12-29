@@ -1,0 +1,13 @@
+import puppeteer from "puppeteer-core";
+const b = await puppeteer.launch({ executablePath: "/usr/bin/google-chrome", headless: "new", args: ["--no-sandbox","--disable-dev-shm-usage"] });
+const p = await b.newPage();
+await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+const errors = [];
+p.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+p.on("pageerror", (e) => errors.push("pageerror: " + e.message));
+await p.goto("http://127.0.0.1:8000/watch/attack-on-titan", { waitUntil: "networkidle2" });
+await new Promise((r) => setTimeout(r, 2000));
+console.log("BODY TEXT:", JSON.stringify((await p.evaluate(() => document.body.innerText)).slice(0, 400)));
+console.log("HTML:", (await p.evaluate(() => document.querySelector("main")?.outerHTML || "no main")).slice(0, 900));
+console.log("ERRORS:", errors.slice(0, 5));
+await b.close();

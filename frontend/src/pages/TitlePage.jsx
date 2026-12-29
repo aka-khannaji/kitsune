@@ -4,7 +4,7 @@
 //
 // React concepts:
 //   useParams            -> the :slug from the URL
-//   useState             -> comments, live stats, and whether the trailer is open
+//   useState             -> comments and the live stats
 //   useEffect            -> copy the fetched title into local state once it arrives
 //   useLiveRoom          -> one socket for this title; incoming events update state
 //   useCallback          -> keep the event handler stable between renders
@@ -12,7 +12,7 @@
 //   useDispatch          -> rating and watchlist writes go through the store too
 import { useCallback, useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useTitle } from "../hooks/useTitle";
 import { LoadingBar } from "../components/LoadingBar";
 import { useAuth } from "../hooks/useAuth";
@@ -31,7 +31,6 @@ import { RatingStars } from "../components/RatingStars";
 import { CommentThread } from "../components/CommentThread";
 import { CastRow } from "../components/CastRow";
 import { TitleRow } from "../components/TitleRow";
-import { TrailerModal } from "../components/TrailerModal";
 
 export function TitlePage({ onNeedAuth }) {
   const { slug } = useParams();
@@ -41,8 +40,6 @@ export function TitlePage({ onNeedAuth }) {
 
   const [comments, setComments] = useState([]);
   const [stats, setStats] = useState({ rating_avg: 0, rating_count: 0, watchers: 0 });
-  // A second piece of local state: is the trailer overlay open?
-  const [trailerOpen, setTrailerOpen] = useState(false);
   // Only a trailer we can actually play earns the button; anything else says so.
   const hasTrailer = Boolean(
     title && title.trailer && title.trailer.site === "youtube" && String(title.trailer.id || "").trim(),
@@ -198,20 +195,14 @@ export function TitlePage({ onNeedAuth }) {
             </div>
             <div className="hero__actions">
               {hasTrailer ? (
-                <button
-                  type="button"
-                  className="btn btn--primary"
-                  onClick={() => {
-                    setTrailerOpen(true);
-                    // A play moves the title back to the top of the history.
-                    if (user && title) recordHistory(title.id).catch(() => {});
-                  }}
-                >
+                // The trailer plays on its own page now: full-bleed, deep-linkable,
+                // and labelled there as the trailer rather than the episode.
+                <Link to={`/watch/${title.slug}`} className="btn btn--primary">
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M8 5l12 7-12 7z" fill="currentColor" />
                   </svg>
                   Watch trailer
-                </button>
+                </Link>
               ) : (
                 <span className="btn btn--glass btn--off" aria-disabled="true">
                   No trailer yet
@@ -268,16 +259,6 @@ export function TitlePage({ onNeedAuth }) {
           </div>
         </aside>
       </div>
-
-      {trailerOpen && (
-        <TrailerModal
-          trailer={title.trailer}
-          title={title.title}
-          year={title.year}
-          poster={title.banner || title.poster}
-          onClose={() => setTrailerOpen(false)}
-        />
-      )}
 
       {title.similar.length > 0 && (
         <div className="rows rows--tight">

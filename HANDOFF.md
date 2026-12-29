@@ -140,3 +140,29 @@ year last. The catalogue gives **11 collections**: Gintama (5), Attack on Titan
 
 Next in the audit's order: the player page shell, the settings modal, title-page
 depth, the search landing.
+
+## Phase 2, slice 3 — the player page (built 29 Dec 2026)
+
+`/watch/:slug` is a full-bleed player that plays the title's **trailer**, and says
+so in three places: the chrome is labelled "Trailer", the action is "Play trailer"
+(never "Play"), and a line under it says Kitsune hosts no video and where the show
+actually lives. Nothing autoplays: the poster comes first and the trailer starts on
+a tap. A title with no trailer gets an honest empty state, not an empty box.
+
+There is **no server strip and no third-party embed** beyond the official YouTube
+trailer the title page already had. The twelve embeds and the Febbox tab from the
+reference are still decisions for Satyam, and nothing here touches them.
+
+Two things that were needed to make it work, worth knowing:
+
+- the route is rendered into `document.body` through a portal. The route container
+  animates a `transform`, and a transformed ancestor becomes the containing block
+  for `position: fixed`, which pinned the player to a zero-height box;
+- it reads a title through GraphQL, so it is wrapped in `PlayerPageRoute` (Apollo
+  provider) and loaded lazily, exactly like the title page. Otherwise Apollo comes
+  back into the first download.
+
+The old `TrailerModal` is gone: one trailer surface, and it is a page that can be
+linked to. The title page's "Watch trailer" button opens it.
+
+Next in the audit's order: the settings modal, title-page depth, the search landing.

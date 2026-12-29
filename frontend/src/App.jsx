@@ -37,6 +37,10 @@ import { useAuth } from "./hooks/useAuth";
 // while it arrives. Only the title page uses GraphQL, so only this route pulls
 // Apollo in.
 const TitlePageRoute = lazy(() => import("./pages/TitlePageRoute"));
+// The player page reads a title too, and that path pulls in Apollo. Keeping it
+// lazy keeps the graph client out of the first download, the same reason the
+// title page is lazy.
+const PlayerPageRoute = lazy(() => import("./pages/PlayerPageRoute"));
 
 // The tab title. The server writes the same titles into the HTML for crawlers
 // (backend/app/meta.py); this keeps the tab honest after a client-side
@@ -114,6 +118,14 @@ function App() {
         <Route path="/tv" element={<RailPage kind="tv" onNeedAuth={onNeedAuth} />} />
         <Route path="/anime" element={<RailPage kind="anime" onNeedAuth={onNeedAuth} />} />
         <Route path="/history" element={<HistoryPage onNeedAuth={onNeedAuth} />} />
+        <Route
+          path="/watch/:slug"
+          element={
+            <Suspense fallback={<div className="page-loading">Loading…</div>}>
+              <PlayerPageRoute />
+            </Suspense>
+          }
+        />
         <Route path="/collections" element={<CollectionsPage />} />
         <Route path="/collection/:key" element={<CollectionPage onNeedAuth={onNeedAuth} />} />
         <Route path="/browse" element={<BrowsePage onNeedAuth={onNeedAuth} />} />
