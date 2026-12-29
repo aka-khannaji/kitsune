@@ -33,6 +33,10 @@ function FoxMark() {
 
 export function NavBar({ onOpenAuth }) {
   const [query, setQuery] = useState("");
+  // On a phone the header is the mark plus two round buttons; everything that
+  // does not fit lives behind the second one. The five-item bottom bar already
+  // carries the destinations, so the header never competes with it.
+  const [menuOpen, setMenuOpen] = useState(false);
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
 
@@ -71,6 +75,61 @@ export function NavBar({ onOpenAuth }) {
           aria-label="Search anime"
         />
       </form>
+
+      {/* Phone: search and the account menu, nothing else. */}
+      <div className="nav__mobile">
+        <Link to="/search" className="nav__icon" aria-label="Search anime">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="2" />
+            <path d="M16 16l4.5 4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        </Link>
+        <button
+          type="button"
+          className="nav__icon"
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" strokeWidth="2" />
+            <path
+              d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M18 6l-1.6 1.6M7.6 16.4L6 18"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          </svg>
+        </button>
+      </div>
+
+      {menuOpen && (
+        <div className="nav__sheet" role="menu">
+          <p className="nav__sheet-region">Streaming availability: IN</p>
+          <InstallButton />
+          {user ? (
+            <>
+              <p className="nav__sheet-name">{user.display_name}</p>
+              <Link to="/my-list" onClick={() => setMenuOpen(false)}>
+                My list
+              </Link>
+              <button type="button" onClick={signOut}>
+                Sign out
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                onOpenAuth();
+              }}
+            >
+              Sign in
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="nav__right">
         <span className="nav__region" title="Streaming availability region">
