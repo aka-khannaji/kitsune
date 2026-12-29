@@ -236,3 +236,30 @@ Still different, on purpose or still to do:
   text, by decision;
 - the hero's "+" (add to list) round button is not wired yet - the next step;
 - collections sit mid-page on their home page as a card row; ours is a separate page.
+
+## Title page: what the reference has, measured (29 Dec, late)
+
+Measured in a browser on their title page at 1600 wide (a movie, scroll height 1774):
+
+| block | their spec |
+|---|---|
+| hero actions | white Play pill, then two 44px round buttons |
+| under the buttons | a small link: "Watch in 1080p HD" and a "Back" affordance |
+| "Cast" | H2 24px/600, avatars 96x96 round, 24px apart, row starts at the 72px gutter |
+| "More in <franchise> Collection" | H2 20px/600, the usual 16:9 card row |
+| "Similar titles" | H2 20px/600, 280x158 cards, 8px apart, gutter 72 |
+
+Ours today (frontend/src/pages/TitlePage.jsx, 274 lines): hero with poster, title,
+romaji line, genres, score, a synopsis column and a side panel with the member
+rating. No cast, no collection row, no similar row. That is the whole of the
+"title page depth" gap.
+
+What each missing block needs:
+
+- **Collection row** - buildable now. app/collections.py derives franchises from
+  the titles we hold, so a title that belongs to one can say so and link to it.
+- **Similar titles** - buildable now from the genres we already store (the same
+  signal "Because you watched" uses on home).
+- **Cast** - not buildable from our data: the catalogue holds no credits. This
+  needs a cast source (TMDB credits or AniList characters) and a decision about
+  importing it, the same way the AniList catalogue depth needs one.
