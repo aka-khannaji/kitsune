@@ -13,6 +13,7 @@ import { TitleRow } from "../components/TitleRow";
 import { SkeletonHome } from "../components/SkeletonHome";
 import { AskBand } from "../components/AskBand";
 import { ProviderRow } from "../components/ProviderRow";
+import { CollectionsRow } from "../components/CollectionsRow";
 import { AiringBand } from "../components/AiringBand";
 import { useHome } from "../hooks/useHome";
 import { useAuth } from "../hooks/useAuth";
@@ -75,6 +76,8 @@ export function HomePage({ onNeedAuth }) {
           <TitleRow row={topRow} onToggleWatchlist={toggleWatchlist} signedIn={Boolean(user)} />
         )}
       </div>
+
+      <CollectionsRow />
 
       <AskBand />
 

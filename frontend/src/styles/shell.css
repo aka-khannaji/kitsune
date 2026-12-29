@@ -2327,3 +2327,199 @@ body {
     min-width: 42px;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Pixel pass 3: the provider row as marks, and a collections row on home.
+
+   Measured off the reference at 1600 wide:
+     provider tiles  74x74, radius 16, 16px apart, track starts at the 72px row
+                     gutter (phone: the 52px gutter);
+     collection cards 320x180, radius 12, 8px apart, same gutter.
+
+   The marks are the services' own, stored in public/brands. See the comment in
+   ProviderRow.jsx for why a where-to-watch row may show them.
+   ------------------------------------------------------------------------ */
+
+.provider-row {
+  padding: 2px 0 18px;
+}
+
+.provider-row__track {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  overflow-x: auto;
+  padding: 0 48px 0 72px;
+  scrollbar-width: none;
+}
+
+.provider-row__track::-webkit-scrollbar {
+  display: none;
+}
+
+.provider-tile {
+  flex: 0 0 auto;
+  width: 74px;
+  height: 74px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  scroll-snap-align: start;
+}
+
+.provider-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.provider-tile:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* A mark that is a wordmark rather than a square icon sits on a tile of its
+   own instead of floating at the size its aspect ratio allows. */
+.provider-tile--wide {
+  background: rgba(255, 255, 255, 0.06);
+  padding: 10px;
+  box-sizing: border-box;
+}
+
+.provider-tile__letter {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.collections-row {
+  margin: 4px 0 26px;
+}
+
+.collections-row__track {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 0 48px 0 72px;
+  scrollbar-width: none;
+}
+
+.collections-row__track::-webkit-scrollbar {
+  display: none;
+}
+
+.collection-tile {
+  position: relative;
+  flex: 0 0 auto;
+  width: 320px;
+  height: 180px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #191c24;
+  color: #fff;
+  display: block;
+  scroll-snap-align: start;
+}
+
+.collection-tile__art {
+  position: absolute;
+  inset: 0;
+}
+
+.collection-tile__art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.collection-tile__blank {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font-size: 12px;
+  color: var(--shell-dim);
+}
+
+.collection-tile::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 60%;
+  background: linear-gradient(0deg, rgba(6, 8, 12, 0.92) 0%, rgba(6, 8, 12, 0) 100%);
+}
+
+.collection-tile__label {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 11px;
+  z-index: 2;
+  display: grid;
+  gap: 2px;
+}
+
+.collection-tile__label strong {
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.collection-tile__label small {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.68);
+}
+
+@media (max-width: 767px) {
+  .provider-row__track {
+    gap: 10px;
+    padding: 0 16px 0 52px;
+  }
+
+  .provider-tile {
+    width: 56px;
+    height: 56px;
+    border-radius: 12px;
+  }
+
+  /* A mark that is a wordmark rather than a square icon sits on a tile of its
+   own instead of floating at the size its aspect ratio allows. */
+.provider-tile--wide {
+  background: rgba(255, 255, 255, 0.06);
+  padding: 10px;
+  box-sizing: border-box;
+}
+
+.provider-tile__letter {
+    font-size: 20px;
+  }
+
+  .collections-row__track {
+    padding: 0 16px 0 52px;
+  }
+
+  .collection-tile {
+    width: 180px;
+    height: 101px;
+  }
+
+  .collection-tile__label {
+    left: 10px;
+    bottom: 8px;
+  }
+
+  .collection-tile__label strong {
+    font-size: 12px;
+  }
+}
