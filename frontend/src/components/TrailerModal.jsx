@@ -12,6 +12,7 @@
 // from the catalogue API, which trims it; a title with no usable trailer says so
 // rather than opening an empty box.
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 function isPlayable(trailer) {
   return Boolean(trailer && trailer.site === "youtube" && String(trailer.id || "").trim());
@@ -61,7 +62,7 @@ export function TrailerModal({ trailer, title, year, poster, onClose }) {
     }
   }
 
-  return (
+  const dialog = (
     <div
       className="modal modal--trailer"
       role="dialog"
@@ -111,8 +112,12 @@ export function TrailerModal({ trailer, title, year, poster, onClose }) {
               </button>
             )}
 
-            <div className="trailer__chrome">
-              <button type="button" className="trailer__control" onClick={toggle}>
+          </div>
+        ) : null}
+
+        {playable ? (
+          <div className="trailer__chrome">
+            <button type="button" className="trailer__control" onClick={toggle}>
                 {!started || paused ? (
                   <>
                     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -129,8 +134,7 @@ export function TrailerModal({ trailer, title, year, poster, onClose }) {
                   </>
                 )}
               </button>
-              <span className="trailer__sound muted">{started ? "Sound is off - turn it on in the player" : "Starts with sound off"}</span>
-            </div>
+            <span className="trailer__sound muted">{started ? "Sound is off - turn it on in the player" : "Starts with sound off"}</span>
           </div>
         ) : (
           <div className="trailer__empty">
@@ -145,4 +149,8 @@ export function TrailerModal({ trailer, title, year, poster, onClose }) {
       </div>
     </div>
   );
+
+  // A page container with a transform would otherwise become the containing
+  // block for `position: fixed` and the overlay would sit inside the page.
+  return typeof document === "undefined" ? dialog : createPortal(dialog, document.body);
 }
