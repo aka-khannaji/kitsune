@@ -4582,7 +4582,8 @@ select {
 
   .trailer {
     border-radius: 0;
-    min-height: 100dvh;
+    max-height: 100dvh;
+    overflow-y: auto;
   }
 
   .trailer__chrome {
@@ -4608,4 +4609,10 @@ select {
   padding: 14px 4vw 0;
   font-size: 0.8rem;
   color: var(--muted);
+}
+
+/* A dialog opened with a tap should not open wearing a focus ring; a keyboard
+   user still gets one. */
+.trailer__close:focus:not(:focus-visible) {
+  outline: none;
 }
