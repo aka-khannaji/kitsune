@@ -208,3 +208,31 @@ What did change, and stays: the chrome and the note now have their own grid rows
 instead of being overlaid on the stage, so nothing of ours sits over the embed's
 own title or controls, and the iframe carries real width/height attributes.
 `frontend/scripts/player-shots.mjs` captures at 1x for that reason.
+
+## Pixel pass, first measurements (29 Dec, evening)
+
+The reference was measured in a real browser at 390 and 1440 rather than eyeballed.
+Numbers taken from jtgflix.xyz (computed styles, not screenshots):
+
+| thing | reference 390 | reference 1440 | Kitsune now 390 | Kitsune now 1440 |
+|---|---|---|---|---|
+| header height | 64 | 104 | 64 | 104 |
+| row heading | 15.2px, padding 0 16 0 52 | 20px, padding 0 48 0 72 | same | same |
+| card width | 148 (83 tall, 16:9) | 280 (158 tall) | 148 | 280 |
+| card radius | 12 | 12 | 12 | 12 |
+| hero height | 439 | 765 | 480 | 765 |
+| page background | rgb(11,14,20) | same | same | same |
+
+Changed to match: header height on a phone, the 52/72px row indent, the 15.2px
+heading, the 148px phone card (three across, not two), the hero height, the rank
+numeral (solid white, not an outline) and the hero's second action (a round
+icon button rather than a text pill).
+
+Still different, on purpose or still to do:
+
+- the reference's hero shows a title **logo image**; we keep the title as text, because
+  we have no licensed logo artwork (recorded in this file from the start);
+- the reference's provider row is a strip of service **logos**; ours is names in
+  text, by decision;
+- the hero's "+" (add to list) round button is not wired yet - the next step;
+- collections sit mid-page on their home page as a card row; ours is a separate page.

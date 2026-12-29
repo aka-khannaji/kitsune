@@ -125,7 +125,7 @@ body {
 
 .hero {
   position: relative;
-  min-height: min(100svh, 900px);
+  min-height: min(85svh, 780px);
   display: flex;
   align-items: flex-end;
   padding: 0 var(--shell-pad) 56px;
@@ -291,15 +291,21 @@ body {
 
 .row {
   margin: 0 0 34px;
-  padding: 0 0 0 var(--shell-pad);
+  padding: 0;
 }
 
+/* Measured off the reference at 1440: a row heading is indented 72px with 48px
+   off the right edge, and the cards start at the same 72px. */
 .row__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 var(--shell-pad) 0 0;
-  margin-bottom: 12px;
+  padding: 0 48px 0 72px;
+  margin-bottom: 6px;
+}
+
+.row__track {
+  padding-left: 72px;
 }
 
 .row__head h2 {
@@ -546,7 +552,8 @@ body {
   }
 
   .hero {
-    min-height: 82svh;
+    /* The reference's hero is 439px tall at 390x844, about half the screen. */
+    min-height: 52svh;
     padding: 0 var(--shell-pad) 26px;
     align-items: flex-end;
   }
@@ -586,16 +593,33 @@ body {
     margin-bottom: 24px;
   }
 
+  /* The reference indents a row heading 52px on a phone and 16px off the right
+     edge, and sets it at 15.2px. */
   .row__head h2 {
-    font-size: 16px;
+    font-size: 15.2px;
+  }
+
+  .row {
+    padding-left: 0;
+  }
+
+  .row__head {
+    padding: 0 16px 0 52px;
+    margin-bottom: 3px;
+  }
+
+  .row__track {
+    padding-left: 52px;
   }
 
   .row__arrows {
     display: none;
   }
 
+  /* Measured off the reference at 390: a card is 148px wide (83 tall at 16:9)
+     with an 8px gap, so two and a half cards sit on the screen. */
   .card {
-    width: 232px;
+    width: 148px;
   }
 
   .card--ranked {
@@ -947,7 +971,7 @@ body {
 
 @media (max-width: 720px) {
   .nav {
-    height: 60px;
+    height: 64px;
     padding: 0 14px;
     gap: 10px;
     background: linear-gradient(180deg, rgba(6, 8, 12, 0.95) 0%, rgba(6, 8, 12, 0.55) 70%, rgba(6, 8, 12, 0) 100%);
@@ -1063,7 +1087,7 @@ body {
 /* The hero still fills most of the first screen, but on a landing the shelves
    have to be visible under it: the whole point of the page is what is below. */
 .rail-page .hero {
-  min-height: min(78svh, 720px);
+  min-height: min(85svh, 780px);
 }
 
 .rail-page__head {
@@ -1204,26 +1228,26 @@ body {
   font-weight: 900;
   line-height: 0.78;
   letter-spacing: -0.07em;
-  color: transparent;
-  -webkit-text-stroke: 3px rgba(255, 255, 255, 0.9);
+  /* Solid white, like the reference's numeral: it reads as part of the shelf
+     rather than an outline drawn round it. */
+  color: #fff;
 }
 
 @media (max-width: 720px) {
   .card--ranked {
-    width: 264px;
-    padding-left: 42px;
+    width: 208px;
+    padding-left: 52px;
   }
 
   .card__rank {
     left: -2px;
     bottom: 2px;
     font-size: 54px;
-    -webkit-text-stroke: 2px rgba(255, 255, 255, 0.9);
     line-height: 0.8;
   }
 
   .rail-page .hero {
-    min-height: 66svh;
+    min-height: 52svh;
   }
 
   .rail-page__head {

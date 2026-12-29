@@ -98,8 +98,14 @@ export function HeroBanner({ items }) {
             </svg>
             Watch options
           </Link>
-          <Link to={`/title/${active.slug}`} className="btn btn--glass">
-            More info
+          {/* Round, icon-only, like the reference's second action. The label
+              lives in aria-label so it still says what it does. */}
+          <Link to={`/title/${active.slug}`} className="btn btn--round" aria-label={`More info about ${active.title}`}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" strokeWidth="1.8" />
+              <path d="M12 10.6v6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+              <circle cx="12" cy="7.9" r="1.1" fill="currentColor" />
+            </svg>
           </Link>
         </div>
       </div>
