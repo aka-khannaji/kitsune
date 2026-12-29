@@ -1,0 +1,12 @@
+import puppeteer from "puppeteer-core";
+const b = await puppeteer.launch({executablePath:"/usr/bin/google-chrome",headless:"new",args:["--no-sandbox","--disable-dev-shm-usage"]});
+const p = await b.newPage();
+await p.setViewport({width:390,height:844,deviceScaleFactor:1,isMobile:true,hasTouch:true});
+p.on("console",m=>console.log("CONSOLE",m.type(),m.text().slice(0,200)));
+p.on("requestfailed",r=>console.log("FAIL",r.url().slice(0,120),r.failure()?.errorText));
+p.on("response",r=>{ if(r.status()>=400) console.log("HTTP",r.status(),r.url().slice(0,120)); });
+await p.goto("http://127.0.0.1:8000/",{waitUntil:"domcontentloaded",timeout:20000});
+await new Promise(r=>setTimeout(r,7000));
+console.log("TITLE", await p.title());
+console.log("H2", await p.evaluate(()=>[...document.querySelectorAll("h1,h2")].slice(0,4).map(e=>e.textContent.trim()).join(" | ")));
+await b.close();

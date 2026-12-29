@@ -2298,3 +2298,32 @@ body {
     padding: 16px 16px 24px;
   }
 }
+
+/* Pixel pass 2: two things the 390 side-by-side showed up.
+
+   1. The round icon button was stretching to fill the row, so "more info" read
+      as a wide glass pill next to Play. The reference keeps it a circle.
+   2. The dots sat centred under the hero; the reference starts them at the
+      left edge of the copy, in line with the title. */
+.hero__actions .btn--round {
+  flex: 0 0 auto;
+  width: 48px;
+  min-width: 48px;
+  padding: 0;
+}
+
+.hero .hero__dots {
+  justify-content: flex-start;
+  justify-self: start;
+  align-self: flex-start;
+  width: max-content;
+  margin-right: auto;
+  margin-left: 0;
+}
+
+@media (max-width: 767px) {
+  .hero__actions .btn--round {
+    width: 42px;
+    min-width: 42px;
+  }
+}
