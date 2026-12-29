@@ -44,7 +44,7 @@ export function TitlePage({ onNeedAuth }) {
   const [trailerOpen, setTrailerOpen] = useState(false);
   // Only a trailer we can actually play earns the button; anything else says so.
   const hasTrailer = Boolean(
-    title.trailer && title.trailer.site === "youtube" && String(title.trailer.id || "").trim(),
+    title && title.trailer && title.trailer.site === "youtube" && String(title.trailer.id || "").trim(),
   );
 
   // My rating and the "in my list" flag live in the Redux store, the same values
