@@ -6,6 +6,8 @@
 export function SkeletonHome() {
   return (
     <main className="home skeleton" aria-busy="true" aria-label="Loading the catalogue">
+      <p className="sk-note">Waking the catalogue up - the first visit after a quiet spell takes a few seconds.</p>
+
       <div className="sk-hero">
         <div className="sk-line sk-line--pill" />
         <div className="sk-line sk-line--title" />

@@ -4600,3 +4600,12 @@ select {
     font-size: 1.6rem;
   }
 }
+
+/* First visit after the instance has been asleep. The shell is already on
+   screen, so this line explains the wait instead of looking broken. */
+.sk-note {
+  margin: 0;
+  padding: 14px 4vw 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}

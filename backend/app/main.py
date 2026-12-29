@@ -323,7 +323,15 @@ def _inline_script(element_id: str, payload) -> str:
 async def _inject_home_payload(html: str, session, user) -> str:
     if user is not None:
         return html
-    payload = await _home_payload(session)
+    # A sleeping instance wakes on the first HTML request, and the database is
+    # cold with it. Waiting for the payload there would hold the whole page
+    # blank, so the shell goes out now and the payload is only inlined when it
+    # is quick: the browser then has the nav, the header and the search while
+    # the catalogue wakes behind it, and the retries in useHome finish the job.
+    try:
+        payload = await asyncio.wait_for(_home_payload(session), timeout=0.4)
+    except Exception:  # timeout, cold database, anything: serve the shell
+        return html
     if not payload:
         return html
     hero = (payload.get("hero") or [{}])[0]
@@ -334,7 +342,10 @@ async def _inject_home_payload(html: str, session, user) -> str:
             f'<link rel="preload" as="image" href="{art}" fetchpriority="high" />'
         )
     block = _inline_script("kitsune-home", payload)
-    airing = await _airing_payload(session)
+    try:
+        airing = await asyncio.wait_for(_airing_payload(session), timeout=0.3)
+    except Exception:
+        airing = None
     if airing:
         block += _inline_script("kitsune-airing", airing)
     return html.replace("</head>", head_extra + "</head>", 1).replace("</body>", block + "</body>", 1)
