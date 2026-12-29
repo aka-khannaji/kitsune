@@ -118,3 +118,25 @@ Screenshots at 320, 360, 390 and 1440 were taken from the built bundle with
 
 Next in the audit's order: collections, the player page shell, the settings modal,
 title-page depth, the search landing.
+
+## Phase 2, slice 2 — collections (built 29 Dec 2026)
+
+- `/collections` — "Watch in order": every franchise the catalogue holds two or
+  more titles of, as cards with the count, the year range and what is inside.
+- `/collection/:key` — one franchise in release order, numbered grid so the order
+  is the layout. The page says the order is release order, because that is what
+  the data supports and it is not always the ideal viewing order.
+
+A collection is **derived**, not stored (`backend/app/collections.py`): a
+franchise keeps its name and adds a marker — a season, a part, a colon and a
+subtitle, "The Movie", "Fan Letter" — so `Naruto: Shippuden` belongs to Naruto and
+`Chainsaw Man – The Movie: Reze Arc` belongs to Chainsaw Man. Two rules keep it
+honest: a collection needs at least two titles (a one-title "collection" is
+padding), and the order is release order (year, season, part) with an unknown
+year last. The catalogue gives **11 collections**: Gintama (5), Attack on Titan
+(5), Black Clover (3), Bleach (3), and six two-title franchises.
+
+`backend/tests/check_collections.py` pins the naming rules and the ordering.
+
+Next in the audit's order: the player page shell, the settings modal, title-page
+depth, the search landing.
