@@ -49,8 +49,8 @@ export function AskPickCard({ pick, index = 0 }) {
             {pick.free ? " · Free to watch" : ""}
             {/* Citation: the facts on this line come from AniList. Separated by
                 a middot so it reads as a source, not as part of the sentence. */}
-            <span className="ask-cite ask-cite--facts" title="Year, episode count and score from AniList">
-              <span className="ask-cite__sep" aria-hidden="true">·</span> AniList
+            <span className="ask-cite ask-cite--facts" title="Year, episode count and score from our catalogue">
+              <span className="ask-cite__sep" aria-hidden="true">·</span> Catalogue
             </span>
             {isExternal(href) ? <span className="ask-pick__offsite">opens on AniList</span> : null}
           </p>

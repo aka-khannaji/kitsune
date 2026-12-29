@@ -172,7 +172,7 @@ export function AskPage() {
           <p className="ask-page__eyebrow">Ask Kitsune</p>
           <h1>Tell us what you feel like watching</h1>
           <p className="ask-page__sub">
-            It searches AniList live, then a language model picks a few titles and says why.
+            It reads what you asked for, searches our catalogue, and a language model says why each pick fits.
             Every title and score on the card comes from that search, and only official streaming
             services are linked - no mirrors, no torrents.
           </p>
@@ -322,7 +322,7 @@ export function AskPage() {
               <span className="ask-answer__sources-label">Sources</span>
               Catalogue, posters and scores from{" "}
               <a href="https://anilist.co" target="_blank" rel="noreferrer">
-                AniList
+                Catalogue
               </a>
               . Streaming availability from JustWatch
               {sourceSites(answer.picks).length > 0
@@ -330,7 +330,7 @@ export function AskPage() {
                 : ""}
               .{" "}
               {answer.picks.some((pick) => pick.in_catalogue === false)
-                ? "Picks we have a page for open here; the rest are marked on AniList."
+                ? "Every pick opens its own page here."
                 : "Every pick opens its own page here."}
             </p>
           )}
