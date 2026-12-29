@@ -153,6 +153,13 @@ class Trailer:
 
 
 @strawberry.type
+class CollectionRef:
+    key: str
+    title: str
+    count: int
+
+
+@strawberry.type
 class TitleDetail:
     id: int
     slug: str
@@ -182,6 +189,7 @@ class TitleDetail:
     watch: WatchBlock
     comments: list[Comment]
     similar: list[TitleCard]
+    collection: CollectionRef | None
 
 
 @strawberry.type
@@ -343,6 +351,11 @@ def detail_of(item) -> TitleDetail:
         watch=watch_of(item.watch),
         comments=[comment_of(c) for c in item.comments],
         similar=[card_of(c) for c in item.similar],
+        collection=(
+            CollectionRef(key=item.collection.key, title=item.collection.title, count=item.collection.count)
+            if getattr(item, "collection", None)
+            else None
+        ),
     )
 
 

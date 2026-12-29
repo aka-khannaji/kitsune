@@ -2531,3 +2531,56 @@ body {
     font-size: 12px;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Title page: the cast block at the reference's size, and the collection row.
+
+   Measured off their title page at 1600 wide: cast heading 24px/600, avatars
+   96x96 round, 24px apart; their collection and similar rows are the usual
+   20px/600 headings with the 280x158 cards.
+   ------------------------------------------------------------------------ */
+
+.cast h2 {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.cast__track {
+  gap: 24px;
+}
+
+.cast__item {
+  width: 120px;
+}
+
+.cast__image {
+  width: 96px;
+  height: 96px;
+}
+
+@media (max-width: 767px) {
+  .cast h2 {
+    font-size: 15.2px;
+  }
+
+  .cast__track {
+    gap: 16px;
+  }
+
+  .cast__item {
+    width: 96px;
+  }
+
+  .cast__image {
+    width: 76px;
+    height: 76px;
+  }
+}
+
+/* The talk thread sits under the rows now, in the order the reference uses:
+   cast, collection, similar titles, then the conversation. */
+.title-comments {
+  padding: 8px var(--shell-pad) 96px;
+  max-width: 980px;
+}

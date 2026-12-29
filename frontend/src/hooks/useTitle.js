@@ -83,6 +83,7 @@ function toTitleView(data) {
       },
     })),
     similar: t.similar,
+    collection: t.collection,
   };
 }
 

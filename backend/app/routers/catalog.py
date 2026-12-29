@@ -16,6 +16,7 @@ from ..db import get_session
 from ..models import Comment, Rating, Title, TitleStats, WatchOffer, WatchlistItem, WatchProgress
 from ..realtime import manager
 from ..schemas import (
+    CollectionRefOut,
     AiringOut,
     BrowseOut,
     CharacterOut,
@@ -797,6 +798,18 @@ async def title_detail(
     similar = list(similar_rows.scalars())
     similar_stats = await _stats_map(session, [t.id for t in similar])
 
+    # Which franchise this title belongs to, from the same derivation the
+    # collections page uses. One query for the whole catalogue; it is a few
+    # dozen rows and it cannot go stale.
+    franchise = None
+    all_titles = list((await session.execute(select(Title))).scalars())
+    for candidate in collection_index.build(all_titles):
+        if any(t.id == title.id for t in candidate.titles):
+            franchise = CollectionRefOut(
+                key=candidate.key, title=candidate.title, count=len(candidate.titles)
+            )
+            break
+
     return TitleDetail(
         id=title.id,
         slug=title.slug,
@@ -823,6 +836,7 @@ async def title_detail(
         my_rating=my_rating,
         in_watchlist=in_wl,
         characters=[CharacterOut.model_validate(c) for c in title.characters],
+        collection=franchise,
         watch=watch_block(title, region),
         comments=[
             CommentOut(id=c.id, body=c.body, created_at=c.created_at, user=UserOut.model_validate(c.user))

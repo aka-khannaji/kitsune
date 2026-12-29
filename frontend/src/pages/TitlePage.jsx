@@ -30,6 +30,7 @@ import { WatchProviders } from "../components/WatchProviders";
 import { RatingStars } from "../components/RatingStars";
 import { CommentThread } from "../components/CommentThread";
 import { CastRow } from "../components/CastRow";
+import { CollectionStrip } from "../components/CollectionStrip";
 import { TitleRow } from "../components/TitleRow";
 
 export function TitlePage({ onNeedAuth }) {
@@ -228,15 +229,6 @@ export function TitlePage({ onNeedAuth }) {
           <p className="synopsis">{title.synopsis}</p>
 
           <CastRow characters={title.characters} />
-
-          <CommentThread
-            comments={comments}
-            watchers={stats.watchers}
-            connected={connected}
-            onPost={handlePost}
-            signedIn={Boolean(user)}
-            onNeedAuth={onNeedAuth}
-          />
         </div>
 
         <aside className="title-side">
@@ -260,15 +252,32 @@ export function TitlePage({ onNeedAuth }) {
         </aside>
       </div>
 
+      <CollectionStrip
+        collection={title.collection}
+        signedIn={Boolean(user)}
+        onToggleWatchlist={toggleSimilar}
+      />
+
       {title.similar.length > 0 && (
         <div className="rows rows--tight">
           <TitleRow
-            row={{ key: "similar", title: "More like this", kind: "poster", items: title.similar }}
+            row={{ key: "similar", title: "Similar titles", kind: "poster", items: title.similar }}
             signedIn={Boolean(user)}
             onToggleWatchlist={toggleSimilar}
           />
         </div>
       )}
+
+      <div className="title-comments">
+        <CommentThread
+          comments={comments}
+          watchers={stats.watchers}
+          connected={connected}
+          onPost={handlePost}
+          signedIn={Boolean(user)}
+          onNeedAuth={onNeedAuth}
+        />
+      </div>
     </main>
   );
 }

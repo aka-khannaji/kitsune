@@ -261,6 +261,12 @@ class CommentOut(BaseModel):
     user: UserOut
 
 
+class CollectionRefOut(BaseModel):
+    key: str
+    title: str
+    count: int
+
+
 class TitleDetail(BaseModel):
     id: int
     slug: str
@@ -287,6 +293,9 @@ class TitleDetail(BaseModel):
     my_rating: int | None = None
     in_watchlist: bool = False
     characters: list[CharacterOut]
+    # The franchise this title belongs to, when the catalogue's own derivation
+    # (app/collections.py) puts it in one. Null for a standalone title.
+    collection: CollectionRefOut | None = None
     watch: WatchBlock
     comments: list[CommentOut]
     similar: list[TitleCard]

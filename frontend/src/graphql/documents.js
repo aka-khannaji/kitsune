@@ -92,6 +92,11 @@ export const TITLE_QUERY = gql`
       similar {
         ...CardFields
       }
+      collection {
+        key
+        title
+        count
+      }
     }
   }
 `;
