@@ -1441,8 +1441,8 @@ def fallback_answer(
         "model": None,
         "source": "catalogue",
         "intro": (
-            "The assistant is offline right now, so this is the catalogue's own answer: "
-            "the titles that fit what you asked, with the fields they were picked on."
+            "Here is the catalogue's own answer: the titles that fit what you asked, "
+            "with the fields they were picked on."
         ),
         "understood": query.describe(),
         "widened": result.widened,
@@ -1881,7 +1881,7 @@ async def ask_stream(session: AsyncSession, question: str, user=None):
             spent = int(usage.get("total_tokens") or 0) or prompt_token_estimate(messages) + 700
             await pacer.charge(max(0, spent - reserve))
         except Exception as exc:
-            failure = "The assistant could not answer just now."
+            failure = "The writing assistant is offline, so these picks come straight from the catalogue."
             note_provider_result(provider, False, str(exc))
             continue
 

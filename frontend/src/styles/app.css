@@ -1509,6 +1509,124 @@ button {
   border: 0;
 }
 
+.trailer__title {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trailer__frame--playing {
+  background: #000;
+}
+
+/* Before play: the catalogue's own poster, with our play control on top. */
+.trailer__poster {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: #0b0a09;
+  cursor: pointer;
+}
+
+.trailer__poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.55;
+}
+
+.trailer__play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  border-radius: 50%;
+  background: var(--accent, #ff6a2b);
+  color: #14110d;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.trailer__play svg {
+  width: 26px;
+  height: 26px;
+  margin-left: 3px;
+}
+
+.trailer__caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 56px;
+  text-align: center;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+/* Our chrome sits under the video, never on top of it. */
+.trailer__chrome {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--surface-2, rgba(255, 255, 255, 0.03));
+}
+
+.trailer__control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.trailer__control svg {
+  width: 16px;
+  height: 16px;
+}
+
+.trailer__sound {
+  font-size: 0.72rem;
+}
+
+.trailer__empty {
+  display: grid;
+  gap: 6px;
+  place-content: center;
+  aspect-ratio: 16 / 9;
+  padding: 24px;
+  text-align: center;
+  background: var(--surface-2, rgba(255, 255, 255, 0.03));
+}
+
+.trailer__empty p {
+  margin: 0;
+}
+
+.btn--off {
+  opacity: 0.6;
+  cursor: default;
+}
+
 .trailer__foot {
   padding: 10px 16px 12px;
   font-size: 0.72rem;
@@ -4453,4 +4571,32 @@ select {
 /* One chip on the streaming line: the service plus how many others. */
 .ask-pick__stream {
   margin-top: 6px;
+}
+
+/* The trailer player on a phone: full width, thumb-sized controls. */
+@media (max-width: 720px) {
+  .modal--trailer {
+    padding: 0;
+    align-items: flex-start;
+  }
+
+  .trailer {
+    border-radius: 0;
+    min-height: 100dvh;
+  }
+
+  .trailer__chrome {
+    flex-wrap: wrap;
+  }
+
+  .trailer__control {
+    min-height: 44px;
+    padding: 10px 16px;
+  }
+
+  .trailer__close {
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 1.6rem;
+  }
 }

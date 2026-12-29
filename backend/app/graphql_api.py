@@ -324,8 +324,8 @@ def detail_of(item) -> TitleDetail:
         year=item.year,
         trailer=(
             Trailer(
-                id=str(item.trailer.get("id", "")),
-                site=item.trailer.get("site", ""),
+                id=str(item.trailer.get("id", "")).strip(),
+                site=str(item.trailer.get("site", "")).strip().lower(),
                 name=item.trailer.get("name"),
             )
             if item.trailer

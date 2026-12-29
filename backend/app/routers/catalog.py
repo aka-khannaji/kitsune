@@ -539,6 +539,22 @@ async def airing_calendar(
     return await airing_schedule.calendar(session, days)
 
 
+def clean_trailer(value):
+    """A trailer id as it should reach the player.
+
+    The importer wrote some ids with a trailing tab, which makes the YouTube
+    embed URL invalid and the player silently blank. Trim here so every consumer
+    gets an id that works, and return None when there is nothing to play.
+    """
+    if not isinstance(value, dict):
+        return None
+    site = str(value.get("site") or "").strip().lower()
+    video = str(value.get("id") or "").strip()
+    if not site or not video:
+        return None
+    return {**value, "id": video, "site": site}
+
+
 @router.get("/titles/{slug}", response_model=TitleDetail)
 async def title_detail(
     slug: str,
@@ -604,7 +620,7 @@ async def title_detail(
         format=title.format,
         season=title.season,
         year=title.year,
-        trailer=title.trailer,
+        trailer=clean_trailer(title.trailer),
         rating_avg=float(stats.rating_avg) if stats else 0.0,
         rating_count=stats.rating_count if stats else 0,
         comment_count=stats.comment_count if stats else 0,

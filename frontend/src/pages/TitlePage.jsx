@@ -42,6 +42,10 @@ export function TitlePage({ onNeedAuth }) {
   const [stats, setStats] = useState({ rating_avg: 0, rating_count: 0, watchers: 0 });
   // A second piece of local state: is the trailer overlay open?
   const [trailerOpen, setTrailerOpen] = useState(false);
+  // Only a trailer we can actually play earns the button; anything else says so.
+  const hasTrailer = Boolean(
+    title.trailer && title.trailer.site === "youtube" && String(title.trailer.id || "").trim(),
+  );
 
   // My rating and the "in my list" flag live in the Redux store, the same values
   // the cards on other pages read. titleId is null until the fetch lands.
@@ -184,13 +188,17 @@ export function TitlePage({ onNeedAuth }) {
               ))}
             </div>
             <div className="hero__actions">
-              {title.trailer && title.trailer.site === "youtube" && (
+              {hasTrailer ? (
                 <button type="button" className="btn btn--primary" onClick={() => setTrailerOpen(true)}>
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M8 5l12 7-12 7z" fill="currentColor" />
                   </svg>
                   Watch trailer
                 </button>
+              ) : (
+                <span className="btn btn--glass btn--off" aria-disabled="true">
+                  No trailer yet
+                </span>
               )}
               <button
                 type="button"
@@ -245,7 +253,13 @@ export function TitlePage({ onNeedAuth }) {
       </div>
 
       {trailerOpen && (
-        <TrailerModal trailer={title.trailer} title={title.title} onClose={() => setTrailerOpen(false)} />
+        <TrailerModal
+          trailer={title.trailer}
+          title={title.title}
+          year={title.year}
+          poster={title.banner || title.poster}
+          onClose={() => setTrailerOpen(false)}
+        />
       )}
 
       {title.similar.length > 0 && (
