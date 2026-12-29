@@ -19,6 +19,8 @@ import { UpdateToast } from "./components/UpdateToast";
 import { ScrollToTop } from "./components/ScrollToTop";
 import { prefersReducedMotion } from "./hooks/useViewTransition";
 import { AuthPanel } from "./components/AuthPanel";
+import { SettingsModal } from "./components/SettingsModal";
+import { applyPrefs, readPrefs } from "./settings/prefs";
 import { HomePage } from "./pages/HomePage";
 import { BrowsePage } from "./pages/BrowsePage";
 import { AiringPage } from "./pages/AiringPage";
@@ -70,6 +72,12 @@ function RouteTitle() {
 
 function App() {
   const [authOpen, setAuthOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  // Preferences are a class and a data attribute on <html>, so the CSS can read
+  // them without every component subscribing to them.
+  useEffect(() => {
+    applyPrefs(readPrefs());
+  }, []);
   const { signIn } = useAuth();
   const location = useLocation();
   // The route that is actually on screen. It lags behind `location` for the
@@ -101,7 +109,7 @@ function App() {
       <RouteTitle />
       <ScrollToTop />
       <OfflineBanner />
-      <NavBar onOpenAuth={onNeedAuth} />
+      <NavBar onOpenAuth={onNeedAuth} onOpenSettings={() => setSettingsOpen(true)} />
 
       <div className="route-fade" key={shownLocation.pathname}>
       <Routes location={shownLocation}>
@@ -143,6 +151,7 @@ function App() {
       <UpdateToast />
 
       {authOpen && <AuthPanel onClose={() => setAuthOpen(false)} onSuccess={signIn} />}
+      {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
     </div>
   );
 }

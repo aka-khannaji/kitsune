@@ -1970,3 +1970,298 @@ body {
     font-size: 11px;
   }
 }
+
+/* 17. Settings ----------------------------------------------------------- */
+
+.modal--settings {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(4, 6, 10, 0.72);
+  backdrop-filter: blur(6px);
+}
+
+.settings {
+  width: min(860px, 100%);
+  max-height: min(88svh, 720px);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  border-radius: 16px;
+  border: 1px solid var(--shell-line);
+  background: #0e1016;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+
+.settings__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--shell-line);
+}
+
+.settings__head h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.settings__close {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+  border: 1px solid var(--shell-line);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.settings__body {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  min-height: 0;
+}
+
+.settings__tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  border-right: 1px solid var(--shell-line);
+  overflow-y: auto;
+}
+
+.settings__tab {
+  text-align: left;
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 0;
+  background: none;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.settings__tab:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+}
+
+.settings__tab--on {
+  background: #fff;
+  color: #0b0e14;
+}
+
+.settings__panel {
+  padding: 20px 22px 26px;
+  overflow-y: auto;
+  display: grid;
+  gap: 18px;
+  align-content: start;
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--shell-line);
+}
+
+.setting--stack {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.setting__text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.setting__text strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.setting__text small {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--shell-dim);
+}
+
+/* The switch is a real checkbox with its own track, so it keeps keyboard and
+   screen-reader behaviour. */
+.switch {
+  position: relative;
+  flex: 0 0 auto;
+  width: 46px;
+  height: 26px;
+  display: inline-block;
+}
+
+.switch input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.switch__track {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.18);
+  transition: background 0.16s ease;
+}
+
+.switch__dot {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #fff;
+  transition: transform 0.16s ease;
+}
+
+.switch--on .switch__track {
+  background: #ff6a3d;
+}
+
+.switch--on .switch__dot {
+  transform: translateX(20px);
+}
+
+.switch input:focus-visible + .switch__track {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  gap: 3px;
+  border-radius: 9999px;
+  border: 1px solid var(--shell-line);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.segmented__item {
+  padding: 6px 14px;
+  border-radius: 9999px;
+  border: 0;
+  background: none;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 13px;
+}
+
+.segmented__item--on {
+  background: #fff;
+  color: #0b0e14;
+  font-weight: 600;
+}
+
+.settings__prose {
+  display: grid;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.8);
+  max-width: 62ch;
+}
+
+.settings__prose p {
+  margin: 0;
+}
+
+.settings__note {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--shell-line);
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--shell-dim);
+}
+
+/* The two preferences that reach the page: fewer animations, and how much of a
+   row fits on screen. */
+.pref-reduce-motion .route-fade,
+.pref-reduce-motion .card__poster img,
+.pref-reduce-motion .switch__dot,
+.pref-reduce-motion .switch__track {
+  animation: none !important;
+  transition: none !important;
+}
+
+[data-card-size="compact"] .card {
+  width: 216px;
+}
+
+[data-card-size="compact"] .card--ranked {
+  width: 272px;
+  padding-left: 62px;
+}
+
+@media (max-width: 720px) {
+  [data-card-size="compact"] .card {
+    width: 176px;
+  }
+
+  [data-card-size="compact"] .card--ranked {
+    width: 212px;
+    padding-left: 40px;
+  }
+
+  .modal--settings {
+    padding: 0;
+    align-items: end;
+  }
+
+  .settings {
+    width: 100%;
+    max-height: 92svh;
+    border-radius: 16px 16px 0 0;
+  }
+
+  .settings__body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .settings__tabs {
+    flex-direction: row;
+    gap: 6px;
+    padding: 10px 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--shell-line);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .settings__tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .settings__tab {
+    white-space: nowrap;
+    padding: 7px 12px;
+  }
+
+  .settings__panel {
+    padding: 16px 16px 24px;
+  }
+}

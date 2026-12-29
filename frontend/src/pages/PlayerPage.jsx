@@ -19,6 +19,7 @@ import { useTitle } from "../hooks/useTitle";
 import { useAuth } from "../hooks/useAuth";
 import { LoadingBar } from "../components/LoadingBar";
 import { recordHistory } from "../api/history";
+import { readPrefs } from "../settings/prefs";
 
 function playable(trailer) {
   return Boolean(trailer && trailer.site === "youtube" && String(trailer.id || "").trim());
@@ -28,7 +29,9 @@ export function PlayerPage() {
   const { slug } = useParams();
   const { title, loading, error } = useTitle(slug);
   const { user } = useAuth();
-  const [started, setStarted] = useState(false);
+  // Off by default: the poster comes first unless the person asked for autoplay
+  // in settings.
+  const [started, setStarted] = useState(() => Boolean(readPrefs().autoplayTrailer));
 
   // A trailer start is a play, so it moves the title to the top of the history.
   useEffect(() => {

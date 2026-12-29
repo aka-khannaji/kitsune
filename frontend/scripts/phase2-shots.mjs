@@ -29,6 +29,7 @@ const PAGES = [
   ["player", "/watch/attack-on-titan", 0],
   ["player-play", "/watch/attack-on-titan", "play"],
   ["player-note", "/watch/your-name", 0],
+  ["settings", "/", "settings"],
 ];
 
 const VIEWPORTS = [
@@ -77,7 +78,23 @@ try {
     for (const [name, path, scroll] of PAGES) {
       await page.goto(`${BASE}${path}`, { waitUntil: "networkidle2" });
       await page.evaluate(() => document.fonts && document.fonts.ready);
-      if (scroll === "play") {
+      if (scroll === "settings") {
+        // Open the settings modal the way a person would at this width.
+        if (vp.width > 720) {
+          await page.click('.nav__right button[aria-label="Settings"]');
+        } else {
+          await page.click('button[aria-label="Open menu"]');
+          await page.waitForSelector(".nav__sheet");
+          await page.evaluate(() => {
+            const item = [...document.querySelectorAll(".nav__sheet button")].find(
+              (node) => node.textContent.trim() === "Settings",
+            );
+            if (item) item.click();
+          });
+        }
+        await page.waitForSelector(".settings");
+        await new Promise((resolve) => setTimeout(resolve, 400));
+      } else if (scroll === "play") {
         // Press play, so the shot is the player after the tap rather than the
         // poster in front of it.
         await page.waitForSelector(".player-page__play", { timeout: 10000 });

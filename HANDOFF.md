@@ -166,3 +166,30 @@ The old `TrailerModal` is gone: one trailer surface, and it is a page that can b
 linked to. The title page's "Watch trailer" button opens it.
 
 Next in the audit's order: the settings modal, title-page depth, the search landing.
+
+## Phase 2, slice 4 — settings (built 29 Dec 2026)
+
+A settings modal with six tabs, opened from the gear in the header or the phone
+menu sheet. The rule it follows: every control does something, and every panel
+that cannot do anything says why.
+
+- **Appearance** — reduce motion (turns off the route cross-fade, the card tilt and
+  the hero drift), and rail card size (comfortable / compact). It also states that
+  Kitsune has one theme, so there is no light-theme switch.
+- **Playback** — start the trailer on arrival. Off by default; the player page
+  reads it. Says plainly that playback here means the trailer.
+- **Streaming** — why there is no server list: nothing is streamed from here, every
+  link goes to the provider's own page.
+- **Subtitles** — none, because there is no player to apply them to.
+- **Devices** — no TV app and no device list; the one action is installing the PWA.
+- **Legal** — AniList, JustWatch, YouTube, and that Kitsune is not affiliated.
+
+No **Servers** tab and no **Febbox** tab: those are the third-party streams and the
+pasted session cookie, and both remain Satyam's decision. No language switcher
+either, because there is nothing behind it.
+
+Preferences live in `frontend/src/settings/prefs.js` (localStorage, applied as a
+class and a data attribute on `<html>`), so the CSS can read them without every
+component subscribing.
+
+Next: title-page depth, then the search landing.

@@ -34,7 +34,7 @@ function FoxMark() {
   );
 }
 
-export function NavBar({ onOpenAuth }) {
+export function NavBar({ onOpenAuth, onOpenSettings }) {
   const [query, setQuery] = useState("");
   // On a phone the header is the mark plus two round buttons; everything that
   // does not fit lives behind the second one. The five-item bottom bar already
@@ -141,6 +141,15 @@ export function NavBar({ onOpenAuth }) {
           <Link to="/browse" onClick={() => setMenuOpen(false)}>
             Browse with filters
           </Link>
+          <button
+            type="button"
+            onClick={() => {
+              setMenuOpen(false);
+              onOpenSettings();
+            }}
+          >
+            Settings
+          </button>
           <InstallButton />
           {user ? (
             <>
@@ -167,6 +176,17 @@ export function NavBar({ onOpenAuth }) {
         <span className="nav__region" title="Streaming availability region">
           IN
         </span>
+        <button type="button" className="nav__icon" onClick={onOpenSettings} aria-label="Settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="3.1" fill="none" stroke="currentColor" strokeWidth="1.8" />
+            <path
+              d="M12 3.4v2.1M12 18.5v2.1M3.4 12h2.1M18.5 12h2.1M5.9 5.9l1.5 1.5M16.6 16.6l1.5 1.5M18.1 5.9l-1.5 1.5M7.4 16.6l-1.5 1.5"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+            />
+          </svg>
+        </button>
         <InstallButton />
         {user ? (
           <div className="nav__account">
