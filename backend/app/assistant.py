@@ -34,7 +34,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from . import guard, taste
-from . import retrieval as rag
+from . import embeddings, retrieval as rag, vector_store
 from .config import settings
 from .ratelimit import TokenPacer
 from .anilist import search_anime
@@ -1417,6 +1417,8 @@ def fallback_answer(
     free_ids: set[int] | None = None,
     previous: rag.AskQuery | None = None,
     note: str = "",
+    vectors: dict | None = None,
+    query_vector: list[float] | None = None,
 ) -> dict:
     """What the page shows when no model can answer.
 
@@ -1426,7 +1428,7 @@ def fallback_answer(
     """
     free_ids = free_ids or set()
     query = rag.understand(question, previous)
-    result = rag.search(rows, query, limit=6)
+    result = rag.search(rows, query, limit=6, vectors=vectors, query_vector=query_vector)
     picks = [
         _pick_payload(title, _grounded_reason(title), title.id in free_ids)
         for title in result.picks
@@ -1737,7 +1739,17 @@ async def ask_stream(session: AsyncSession, question: str, user=None):
         # "something like X": lean on what X is, and never answer with X.
         if not query.genres and named.genres:
             query.genres = list(named.genres[:2])
-    found = rag.search(rows, query, limit=8)
+    # Meaning, when this deployment can compute it: the stored vectors decide
+    # the order inside the constraints, the constraints still decide the pool.
+    vectors: dict = {}
+    query_vector: list[float] | None = None
+    try:
+        vectors = await vector_store.load_vectors(session)
+        if vectors:
+            query_vector = embeddings.embed_one(question)
+    except Exception as exc:
+        print(f"[ask] embeddings unavailable, lexical only: {type(exc).__name__}: {exc}", flush=True)
+    found = rag.search(rows, query, limit=8, vectors=vectors, query_vector=query_vector)
     if named is not None:
         found.picks = [t for t in found.picks if t.id != named.id][:6] or found.picks
     if profile.has_signal:
@@ -1760,7 +1772,9 @@ async def ask_stream(session: AsyncSession, question: str, user=None):
     }
 
     def fallback(note: str) -> dict:
-        payload = fallback_answer(question, rows, local_free, note=note)
+        payload = fallback_answer(
+            question, rows, local_free, note=note, vectors=vectors, query_vector=query_vector
+        )
         payload["remaining"] = remaining
         return payload
 

@@ -27,6 +27,8 @@ import re
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 
+from . import embeddings
+
 # ---------------------------------------------------------------------------
 # Vocabulary
 # ---------------------------------------------------------------------------
@@ -441,7 +443,13 @@ def _quality(row) -> float:
     return float(score) + 0.2 * float(rating) + min(0.5, count / 40.0)
 
 
-def search(rows, q: AskQuery, limit: int = 5) -> Retrieval:
+def search(
+    rows,
+    q: AskQuery,
+    limit: int = 5,
+    vectors: dict | None = None,
+    query_vector: list[float] | None = None,
+) -> Retrieval:
     """Filter the whole catalogue, score what is left, and never fake a match.
 
     The exclusions are never dropped: a person who said "not a fighter" would
@@ -452,8 +460,15 @@ def search(rows, q: AskQuery, limit: int = 5) -> Retrieval:
     constraints = q.constraints()
     result = Retrieval(considered=len(rows))
 
+    def semantic(row) -> float:
+        if not query_vector or not vectors:
+            return 0.0
+        vector = vectors.get(_get(row, "id"))
+        return embeddings.cosine(query_vector, vector) if vector else 0.0
+
     if not constraints:
-        ranked = sorted(rows, key=lambda r: (-_quality(r), -_word_score(r, q)))
+        # No rules to obey: meaning decides, with quality as the tie-break.
+        ranked = sorted(rows, key=lambda r: (-semantic(r), -_word_score(r, q), -_quality(r)))
         result.picks = ranked[:limit]
         return result
 
@@ -498,10 +513,13 @@ def search(rows, q: AskQuery, limit: int = 5) -> Retrieval:
         return hits
 
     def rank(row):
+        # Constraints are hard and come first: a title that breaks one never
+        # outranks a title that keeps them, however close its vector is.
         missing = [name for name in active_names if not _meets(row, q, name)]
         words = _word_score(row, q) + 2.0 * mood_hits(row)
+        meaning = semantic(row)
         fit = len(active_names) - len(missing)
-        return (-fit, -words, -_quality(row))
+        return (-fit, -(words + 3.0 * meaning), -_quality(row))
 
     pool.sort(key=rank)
     result.picks = pool[:limit]
