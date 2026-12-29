@@ -77,12 +77,12 @@ export function TitleCard({ item, variant = "poster", rank, onToggleWatchlist, s
         <div className="card__media">
           <Link to={`/title/${item.slug}`} className="card__link" aria-label={item.title}>
             <div className="card__poster">
-              {item.poster ? (
+              {item.banner || item.poster ? (
                 <img
-                  src={item.poster}
+                  src={item.banner || item.poster}
                   alt=""
-                  width="220"
-                  height="310"
+                  width="320"
+                  height="180"
                   loading="lazy"
                   decoding="async"
                 />

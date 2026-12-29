@@ -1,0 +1,877 @@
+/* ---------------------------------------------------------------------------
+   Shell: the streaming-service layout Kitsune wears now.
+
+   The reference is a dark, full-bleed service: a transparent fixed header with a
+   floating pill of links, a hero that fills the first screen with its own
+   artwork and content sitting on the bottom-left, and rows of 16:9 stills with
+   the name and score printed on the picture. Nothing here carries another
+   site's marks - only the layout and the design language.
+
+   Loaded after app.css so these rules win, and scoped to what the shell needs:
+   the paper-and-ink pages underneath (Ask, forms, the trailer) keep working.
+--------------------------------------------------------------------------- */
+
+:root {
+  --shell-bg: #0b0e14;
+  --shell-surface: #14161c;
+  --shell-line: rgba(255, 255, 255, 0.1);
+  --shell-muted: rgba(255, 255, 255, 0.72);
+  --shell-dim: rgba(255, 255, 255, 0.55);
+  --shell-pill: rgba(0, 0, 0, 0.45);
+  --shell-radius-card: 12px;
+  --shell-gap: 8px;
+  --shell-pad: 32px;
+}
+
+body {
+  background: var(--shell-bg);
+  color: #fff;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 1. Header: fixed, transparent, links floating in their own pill --------- */
+
+.nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 90;
+  height: 104px;
+  padding: 0 var(--shell-pad);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: linear-gradient(180deg, rgba(6, 8, 12, 0.85) 0%, rgba(6, 8, 12, 0) 100%);
+  border: 0;
+  backdrop-filter: none;
+}
+
+.nav__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.nav__brand .fox-mark,
+.nav__brand svg {
+  width: 26px;
+  height: 26px;
+}
+
+/* The links live in one translucent pill, exactly the shape the reference uses. */
+.nav__links {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 9999px;
+  background: var(--shell-pill);
+  border: 1px solid var(--shell-line);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  order: 2;
+  margin-left: auto;
+}
+
+.nav__links a,
+.nav__links button {
+  padding: 6px 10px;
+  border-radius: 9999px;
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.82);
+  background: none;
+  border: 0;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.nav__links a:hover,
+.nav__links button:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.nav__links a[aria-current="page"],
+.nav__links a.active,
+.nav__links .is-active {
+  background: #fff;
+  color: #0b0e14;
+}
+
+.nav__right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  order: 3;
+}
+
+.nav__search {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* 2. Hero: fills the first screen, content on the bottom-left ------------ */
+
+.hero {
+  position: relative;
+  min-height: min(100svh, 900px);
+  display: flex;
+  align-items: flex-end;
+  padding: 0 var(--shell-pad) 56px;
+  overflow: hidden;
+  background: var(--shell-bg);
+}
+
+.hero__art {
+  position: absolute;
+  inset: 0;
+  transform: none;
+}
+
+.hero__art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+}
+
+.hero__scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(0deg, var(--shell-bg) 2%, rgba(11, 14, 20, 0.72) 32%, rgba(11, 14, 20, 0.15) 62%, rgba(11, 14, 20, 0.55) 100%),
+    linear-gradient(90deg, rgba(11, 14, 20, 0.92) 0%, rgba(11, 14, 20, 0.55) 42%, rgba(11, 14, 20, 0) 70%);
+}
+
+.hero__content {
+  position: relative;
+  z-index: 2;
+  max-width: 620px;
+  padding: 0;
+}
+
+.hero__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--shell-dim);
+}
+
+.hero__title {
+  margin: 0 0 12px;
+  font-size: clamp(2rem, 4.4vw, 3.4rem);
+  line-height: 1.02;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.hero__meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.hero__meta .score-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: 14px;
+  color: #fff;
+}
+
+.hero__synopsis {
+  margin: 0 0 22px;
+  max-width: 576px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--shell-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.hero__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 22px;
+}
+
+/* White pill, black label - the reference's primary action. */
+.btn--primary,
+.hero__actions .btn--primary {
+  background: #fff;
+  color: #0b0e14;
+  border: 0;
+  border-radius: 9999px;
+  padding: 12px 28px;
+  font-size: 16px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn--primary:hover {
+  background: rgba(255, 255, 255, 0.88);
+  color: #0b0e14;
+}
+
+/* Round, glassy secondary actions next to it. */
+.btn--glass,
+.btn--round {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #fff;
+  border-radius: 9999px;
+  min-width: 48px;
+  height: 48px;
+  padding: 0 14px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 18px;
+  backdrop-filter: blur(8px);
+}
+
+.btn--glass:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.hero__dots {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dot {
+  width: 8px;
+  height: 4px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.28);
+  border: 0;
+  padding: 0;
+}
+
+.dot--active,
+.dot[aria-current="true"] {
+  width: 26px;
+  background: #fff;
+}
+
+/* 3. Rows: a heading with a chevron, then a strip of stills ---------------- */
+
+.rows {
+  position: relative;
+  z-index: 3;
+  margin-top: -72px;
+  padding: 0 0 56px;
+}
+
+.row {
+  margin: 0 0 34px;
+  padding: 0 0 0 var(--shell-pad);
+}
+
+.row__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--shell-pad) 0 0;
+  margin-bottom: 12px;
+}
+
+.row__head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #fff;
+}
+
+.row__head h2::after {
+  content: "›";
+  font-size: 20px;
+  color: rgba(255, 255, 255, 0.5);
+  transform: translateY(-1px);
+}
+
+.row__subtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--shell-dim);
+}
+
+.row__arrows {
+  display: flex;
+  gap: 6px;
+}
+
+.row__arrows button {
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 16px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+}
+
+.row__arrows button:hover {
+  background: #fff;
+  color: #0b0e14;
+}
+
+.row__track {
+  display: flex;
+  gap: var(--shell-gap);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  padding-right: var(--shell-pad);
+  scrollbar-width: none;
+}
+
+.row__track::-webkit-scrollbar {
+  display: none;
+}
+
+/* 4. Cards: 16:9 stills, name and score on the picture ------------------- */
+
+.card {
+  flex: 0 0 auto;
+  width: 280px;
+  scroll-snap-align: start;
+  position: relative;
+}
+
+.card__stack {
+  position: relative;
+  border-radius: var(--shell-radius-card);
+  overflow: hidden;
+}
+
+.card__media {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--shell-radius-card);
+  overflow: hidden;
+  background: #191c24;
+}
+
+.card__poster {
+  position: absolute;
+  inset: 0;
+}
+
+.card__poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.45s ease;
+}
+
+.card:hover .card__poster img {
+  transform: scale(1.04);
+}
+
+/* Readability on the picture itself, the way the reference does it. */
+.card__media::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 62%;
+  background: linear-gradient(0deg, rgba(6, 8, 12, 0.92) 4%, rgba(6, 8, 12, 0.35) 55%, rgba(6, 8, 12, 0) 100%);
+  pointer-events: none;
+}
+
+.card__score,
+.card__free {
+  position: absolute;
+  top: 8px;
+  z-index: 2;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+}
+
+.card__score {
+  left: 8px;
+}
+
+.card__free {
+  right: 8px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #0b0e14;
+}
+
+.card__caption {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 8px;
+  z-index: 2;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.card__caption-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card__caption-meta {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.72);
+  white-space: nowrap;
+}
+
+/* The quick actions appear on hover, over the still. */
+.card__info {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 8px;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.18s ease;
+}
+
+.card__info--shown,
+.card:hover .card__info {
+  opacity: 1;
+  visibility: visible;
+}
+
+.card__info-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  display: grid;
+  place-items: center;
+}
+
+.icon-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Top 10: the numeral sits behind the still, half outside it. */
+.card--ranked {
+  width: 320px;
+  padding-left: 62px;
+}
+
+.card__rank {
+  position: absolute;
+  left: -8px;
+  bottom: -14px;
+  z-index: 1;
+  font-size: 118px;
+  font-weight: 900;
+  line-height: 0.8;
+  color: transparent;
+  -webkit-text-stroke: 3px rgba(255, 255, 255, 0.85);
+  letter-spacing: -0.06em;
+  pointer-events: none;
+}
+
+/* 5. Phone ------------------------------------------------------------- */
+
+@media (max-width: 720px) {
+  :root {
+    --shell-pad: 16px;
+    --shell-gap: 8px;
+  }
+
+  .nav {
+    height: 64px;
+    background: linear-gradient(180deg, rgba(6, 8, 12, 0.9) 0%, rgba(6, 8, 12, 0) 100%);
+  }
+
+  .nav__links {
+    display: none;
+  }
+
+  .nav__brand {
+    font-size: 0.9rem;
+  }
+
+  .hero {
+    min-height: 82svh;
+    padding: 0 var(--shell-pad) 26px;
+    align-items: flex-end;
+  }
+
+  .hero__title {
+    font-size: 1.9rem;
+  }
+
+  .hero__synopsis {
+    -webkit-line-clamp: 2;
+    font-size: 14px;
+    margin-bottom: 16px;
+  }
+
+  .hero__actions {
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .btn--primary {
+    padding: 11px 22px;
+    font-size: 15px;
+  }
+
+  .btn--glass,
+  .btn--round {
+    min-width: 42px;
+    height: 42px;
+  }
+
+  .rows {
+    margin-top: -8px;
+    padding-bottom: 96px;
+  }
+
+  .row {
+    margin-bottom: 24px;
+  }
+
+  .row__head h2 {
+    font-size: 16px;
+  }
+
+  .row__arrows {
+    display: none;
+  }
+
+  .card {
+    width: 232px;
+  }
+
+  .card--ranked {
+    width: 262px;
+    padding-left: 46px;
+  }
+
+  .card__rank {
+    font-size: 92px;
+  }
+}
+
+/* 6. Bottom bar: five destinations, the current one lit ------------------ */
+
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 95;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: center;
+  padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+  background: rgba(8, 10, 14, 0.92);
+  backdrop-filter: blur(18px);
+  border-top: 1px solid var(--shell-line);
+}
+
+.tabbar__item {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 6px 0;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 11px;
+  border-radius: 10px;
+}
+
+.tabbar__item--active,
+.tabbar__item[aria-current="page"] {
+  color: #fff;
+}
+
+.tabbar__icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* 7. Corrections from the first render ---------------------------------- */
+
+/* The bottom bar belongs to the phone; on a desktop the pill nav is enough. */
+@media (min-width: 721px) {
+  .tabbar {
+    display: none;
+  }
+}
+
+/* The search field sits in the same glass pill as the links. */
+.nav__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  background: var(--shell-pill);
+  border: 1px solid var(--shell-line);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.nav__search svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+}
+
+.nav__search input {
+  width: 132px;
+  background: none;
+  border: 0;
+  outline: none;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+}
+
+.nav__search input::placeholder {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* The reference's headings are a bold sans, not a display serif. */
+.hero__title,
+.row__head h2,
+.card__caption-title {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.hero__title {
+  font-weight: 800;
+}
+
+/* One line of facts, the way the reference prints them. */
+.hero__meta {
+  flex-wrap: wrap;
+  row-gap: 4px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.hero__meta > span:not(:last-child)::after {
+  content: "•";
+  margin-left: 10px;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+@media (max-width: 720px) {
+  .nav__search {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .nav__search input {
+    display: none;
+  }
+
+  /* Keep the hero's buttons clear of the bottom bar. */
+  .hero {
+    padding-bottom: 84px;
+  }
+}
+
+/* 8. The pieces Kitsune keeps: genre strip, Ask band, airing band --------- */
+
+/* One shell, so the strip sits between the hero and the rows with room to
+   breathe instead of landing on top of the first heading. */
+.genre-strip {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 18px var(--shell-pad) 6px;
+  margin: 0;
+  scrollbar-width: none;
+}
+
+.genre-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.genre-strip .chip,
+.chip {
+  flex: 0 0 auto;
+  padding: 7px 14px;
+  border-radius: 9999px;
+  border: 1px solid var(--shell-line);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.genre-strip .chip:hover,
+.chip:hover {
+  background: #fff;
+  color: #0b0e14;
+}
+
+/* Ask and Airing are cards in the same language as the rails. */
+.ask-band,
+.airing-band {
+  margin: 20px var(--shell-pad) 26px;
+  padding: 18px 20px;
+  border-radius: var(--shell-radius-card);
+  border: 1px solid var(--shell-line);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%);
+}
+
+.ask-band__title,
+.airing-band__head h2 {
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.ask-band__form input,
+.ask-band__form button {
+  border-radius: 9999px;
+}
+
+/* The hero dots belong under the buttons, not pinned to a corner. */
+.hero__dots {
+  position: static;
+  justify-content: flex-start;
+  margin-top: 18px;
+}
+
+/* app.css draws an underline under row headings; the shell uses a chevron. */
+.row__head h2::after {
+  content: "›";
+  display: inline;
+  width: auto;
+  height: auto;
+  background: none;
+  margin-left: 6px;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 18px;
+}
+
+.row__head h2::before {
+  content: none;
+}
+
+.rows {
+  margin-top: 0;
+}
+
+/* The dots were pinned to the centre by the old hero; put them under the
+   buttons where the reference has them. */
+.hero .hero__dots {
+  position: static;
+  left: auto;
+  right: auto;
+  transform: none;
+  justify-content: flex-start;
+}
+
+/* Inner pages sit under a fixed header, so they need room at the top and the
+   filter controls need to stop landing on the first heading. */
+.browse-page,
+.search-page,
+.my-list-page,
+.airing-page,
+.ask-page,
+.title-page {
+  padding-top: 112px;
+}
+
+.browse-page .browse-bar,
+.browse-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 18px;
+}
+
+@media (max-width: 720px) {
+  .browse-page,
+  .search-page,
+  .my-list-page,
+  .airing-page,
+  .ask-page,
+  .title-page {
+    padding-top: 76px;
+  }
+}
+
+/* The filter bar was absolutely positioned over the first heading. */
+.browse-bar {
+  position: static;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 var(--shell-pad) 16px;
+  margin: 0;
+}
+
+/* The filter chip is taller than the bar it sits in, so give the bar room. */
+.browse-bar {
+  padding-bottom: 44px;
+  min-height: 64px;
+  align-items: flex-start;
+}

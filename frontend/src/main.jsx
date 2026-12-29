@@ -13,6 +13,7 @@ import App from "./App";
 import { AuthProvider } from "./hooks/useAuth";
 import { store } from "./store/store";
 import "./styles/app.css";
+import "./styles/shell.css";
 
 // ?theme=leaf|sumi|ember lets you compare the three visual directions without a rebuild.
 const theme = new URLSearchParams(window.location.search).get("theme");
