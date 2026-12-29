@@ -249,6 +249,9 @@ class HomeOut(BaseModel):
     hero: list[TitleCard]
     rows: list[RowOut]
     live: dict
+    # The row of services under the hero. Same shape the rail landings use, so
+    # the home page can put it in the same place they do.
+    providers: list[RailProviderOut] = []
 
 
 class CommentOut(BaseModel):

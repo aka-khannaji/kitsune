@@ -266,10 +266,13 @@ async def build_home(session: AsyncSession, user: User | None):
         if row:
             rows.append(row)
 
+    providers = await _provider_tiles(session, sorted(ids))
+
     return HomeOut(
         hero=[card(t, stats.get(t.id), in_watchlist=t.id in wl) for t in hero_pool],
         rows=rows,
         live=manager.stats(),
+        providers=providers,
     )
 
 

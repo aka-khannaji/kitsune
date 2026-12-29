@@ -12,6 +12,7 @@ import { HeroBanner } from "../components/HeroBanner";
 import { TitleRow } from "../components/TitleRow";
 import { SkeletonHome } from "../components/SkeletonHome";
 import { AskBand } from "../components/AskBand";
+import { ProviderRow } from "../components/ProviderRow";
 import { AiringBand } from "../components/AiringBand";
 import { useHome } from "../hooks/useHome";
 import { useAuth } from "../hooks/useAuth";
@@ -55,9 +56,25 @@ export function HomePage({ onNeedAuth }) {
     );
   }
 
+  // The order the reference uses, and the order he confirmed: hero, then the
+  // row of services, then the Top 10, then everything else. The Ask band and
+  // the genre chips used to sit directly under the hero and pushed all of that
+  // below the fold, which is why the two pages read differently even once the
+  // geometry matched.
+  const topRow = data.rows.find((row) => row.key === "top");
+  const restRows = data.rows.filter((row) => row.key !== "top");
+
   return (
     <main className="home">
       <HeroBanner items={data.hero} />
+
+      <ProviderRow providers={data.providers} label="Browse by Provider" />
+
+      <div className="rows">
+        {topRow && (
+          <TitleRow row={topRow} onToggleWatchlist={toggleWatchlist} signedIn={Boolean(user)} />
+        )}
+      </div>
 
       <AskBand />
 
@@ -72,7 +89,7 @@ export function HomePage({ onNeedAuth }) {
       </div>
 
       <div className="rows">
-        {data.rows.map((row) => (
+        {restRows.map((row) => (
           <TitleRow key={row.key} row={row} onToggleWatchlist={toggleWatchlist} signedIn={Boolean(user)} />
         ))}
       </div>
