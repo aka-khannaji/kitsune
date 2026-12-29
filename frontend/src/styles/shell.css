@@ -2361,7 +2361,10 @@ body {
   flex: 0 0 auto;
   width: 74px;
   height: 74px;
-  padding: 0;
+  /* Every mark sits inside the same padding: a full-bleed mark and a wordmark
+     then carry the same visual weight, and a lockup with its name underneath
+     (Crunchyroll's) is not clipped by the tile edge. */
+  padding: 9px;
   display: grid;
   place-items: center;
   border: 0;
@@ -2383,10 +2386,12 @@ body {
 
 /* A mark that is a wordmark rather than a square icon sits on a tile of its
    own instead of floating at the size its aspect ratio allows. */
+.provider-tile {
+  box-sizing: border-box;
+}
+
 .provider-tile--wide {
   background: rgba(255, 255, 255, 0.06);
-  padding: 10px;
-  box-sizing: border-box;
 }
 
 .provider-tile__letter {
@@ -2491,14 +2496,17 @@ body {
     width: 56px;
     height: 56px;
     border-radius: 12px;
+    padding: 7px;
   }
 
   /* A mark that is a wordmark rather than a square icon sits on a tile of its
    own instead of floating at the size its aspect ratio allows. */
+.provider-tile {
+  box-sizing: border-box;
+}
+
 .provider-tile--wide {
   background: rgba(255, 255, 255, 0.06);
-  padding: 10px;
-  box-sizing: border-box;
 }
 
 .provider-tile__letter {

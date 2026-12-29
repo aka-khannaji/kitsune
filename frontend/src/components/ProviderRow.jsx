@@ -18,8 +18,8 @@ const MARKS = {
   netflix: { src: "/brands/netflix.svg", name: "Netflix" },
   crunchyroll: { src: "/brands/crunchyroll.svg", name: "Crunchyroll" },
   amazoncrunchyroll: { src: "/brands/crunchyroll.svg", name: "Crunchyroll" },
-  amazonimdbtv: { src: "/brands/prime-video.svg", name: "Prime Video", wide: true },
-  amazonanimetimes: { src: "/brands/prime-video.svg", name: "Prime Video", wide: true },
+  amazonimdbtv: { src: "/brands/prime-video-icon.svg", name: "Prime Video" },
+  amazonanimetimes: { src: "/brands/prime-video-icon.svg", name: "Prime Video" },
   sonyliv: { src: "/brands/sonyliv.png", name: "SonyLIV" },
 };
 
