@@ -28,6 +28,8 @@ import { MyListPage } from "./pages/MyListPage";
 import { AskPage } from "./pages/AskPage";
 import { RailPage } from "./pages/RailPage";
 import { HistoryPage } from "./pages/HistoryPage";
+import { CollectionsPage } from "./pages/CollectionsPage";
+import { CollectionPage } from "./pages/CollectionPage";
 import { useAuth } from "./hooks/useAuth";
 
 // React concept: lazy() keeps a route out of the main bundle. React downloads
@@ -50,6 +52,7 @@ const ROUTE_TITLES = {
   "/ask": "Ask Kitsune - describe what you want to watch",
   "/my-list": "My list - Kitsune",
   "/history": "Watch history - Kitsune",
+  "/collections": "Watch in order - Kitsune collections",
 };
 
 function RouteTitle() {
@@ -111,6 +114,8 @@ function App() {
         <Route path="/tv" element={<RailPage kind="tv" onNeedAuth={onNeedAuth} />} />
         <Route path="/anime" element={<RailPage kind="anime" onNeedAuth={onNeedAuth} />} />
         <Route path="/history" element={<HistoryPage onNeedAuth={onNeedAuth} />} />
+        <Route path="/collections" element={<CollectionsPage />} />
+        <Route path="/collection/:key" element={<CollectionPage onNeedAuth={onNeedAuth} />} />
         <Route path="/browse" element={<BrowsePage onNeedAuth={onNeedAuth} />} />
         <Route path="/airing" element={<AiringPage />} />
         <Route path="/search" element={<SearchPage onNeedAuth={onNeedAuth} />} />

@@ -22,6 +22,10 @@ const PAGES = [
   ["history-more", "/history", 620],
   ["home-continue", "/", 760],
   ["browse-provider", "/browse?provider=crunchyroll", 0],
+  ["collections", "/collections", 0],
+  ["collections-more", "/collections", 520],
+  ["collection", "/collection/attack-on-titan", 0],
+  ["collection-more", "/collection/attack-on-titan", 520],
 ];
 
 const VIEWPORTS = [

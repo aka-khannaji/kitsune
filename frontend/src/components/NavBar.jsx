@@ -129,6 +129,9 @@ export function NavBar({ onOpenAuth }) {
           <Link to="/my-list" onClick={() => setMenuOpen(false)}>
             My list
           </Link>
+          <Link to="/collections" onClick={() => setMenuOpen(false)}>
+            Watch in order
+          </Link>
           <Link to="/airing" onClick={() => setMenuOpen(false)}>
             This week's airing
           </Link>

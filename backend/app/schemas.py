@@ -134,6 +134,34 @@ class BrowseOut(BaseModel):
     groups: list[FacetGroup]
 
 
+class CollectionCard(BaseModel):
+    """One franchise on the collections landing."""
+
+    key: str
+    title: str
+    count: int
+    year_label: str
+    poster: str | None = None
+    banner: str | None = None
+    # The first two titles, so the card can show what is inside without a fetch.
+    preview: list[str] = []
+
+
+class CollectionsOut(BaseModel):
+    total: int
+    items: list[CollectionCard]
+
+
+class CollectionOut(BaseModel):
+    key: str
+    title: str
+    count: int
+    year_label: str
+    # Why the order is what it is, in the page's own words.
+    note: str
+    items: list[TitleCard]
+
+
 class RailProviderOut(BaseModel):
     """One streaming service on a landing's provider row."""
 

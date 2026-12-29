@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from .. import airing as airing_schedule
+from .. import collections as collection_index
 from .. import rails
 from ..config import settings
 from ..db import get_session
@@ -24,6 +25,9 @@ from ..schemas import (
     HomeOut,
     OfferOut,
     ProviderGroup,
+    CollectionCard,
+    CollectionOut,
+    CollectionsOut,
     RailOut,
     RailProviderOut,
     RowOut,
@@ -298,6 +302,63 @@ async def search(
         WatchOffer.monetization.in_(FREE_TYPES),
     ))).all()}
     return [card(t, stats.get(t.id), in_watchlist=t.id in wl, is_free=t.id in free_ids) for t in titles]
+
+
+COLLECTION_NOTE = (
+    "In release order, worked out from the titles the catalogue holds. A franchise "
+    "can have a different ideal viewing order; this is the one the release dates give."
+)
+
+
+@router.get("/collections", response_model=CollectionsOut)
+async def collections_landing(session: AsyncSession = Depends(get_session)):
+    """Every franchise in the catalogue with two or more titles.
+
+    A collection is derived from the titles (see app/collections.py), not stored,
+    so the page always matches the catalogue rather than a list someone forgot
+    to update.
+    """
+    titles = list((await session.execute(select(Title))).scalars())
+    collections = collection_index.build(titles)
+    return CollectionsOut(
+        total=len(collections),
+        items=[
+            CollectionCard(
+                key=collection.key,
+                title=collection.title,
+                count=len(collection.titles),
+                year_label=collection.year_label,
+                poster=media_url(collection.titles[0].poster),
+                banner=media_url(collection.titles[0].banner or collection.titles[0].poster),
+                preview=[title.title for title in collection.titles[:2]],
+            )
+            for collection in collections
+        ],
+    )
+
+
+@router.get("/collections/{key}", response_model=CollectionOut)
+async def collection_page(
+    key: str,
+    session: AsyncSession = Depends(get_session),
+    user: User | None = Depends(optional_user),
+):
+    """One franchise, in release order."""
+    titles = list((await session.execute(select(Title))).scalars())
+    collection = collection_index.find(titles, key)
+    if collection is None:
+        raise HTTPException(404, "No such collection")
+
+    stats = await _stats_map(session, [title.id for title in collection.titles])
+    watchlist = await _watchlist_ids(session, user)
+    return CollectionOut(
+        key=collection.key,
+        title=collection.title,
+        count=len(collection.titles),
+        year_label=collection.year_label,
+        note=COLLECTION_NOTE,
+        items=[card(t, stats.get(t.id), in_watchlist=t.id in watchlist) for t in collection.titles],
+    )
 
 
 async def _provider_tiles(session: AsyncSession, ids: list[int]) -> list[RailProviderOut]:

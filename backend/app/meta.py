@@ -69,6 +69,10 @@ STATIC_PAGES: dict[str, dict] = {
         "title": "All anime - Kitsune",
         "description": "The whole Kitsune catalogue on one page: films and series, new this season and the classics.",
     },
+    "/collections": {
+        "title": "Watch in order - Kitsune collections",
+        "description": "Every franchise in the catalogue, in release order: Attack on Titan, Bleach, Gintama, Naruto and the rest.",
+    },
     "/history": {
         "title": "Watch history - Kitsune",
         "description": "What you opened on Kitsune, newest first, and what to watch next because of it.",

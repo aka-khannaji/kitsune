@@ -482,6 +482,11 @@ if (DIST / "index.html").exists():
                 status = 404
             else:
                 page = meta.page_for_title(title, base)
+        elif len(parts) == 2 and parts[0] == "collection":
+            # One collection page. Its <head> is the landing's: the collection
+            # name is only known to the browser after the fetch, and a wrong
+            # title is worse than a general one.
+            page = meta.page_for_static("/collections", base)
         elif path in meta.STATIC_PAGES:
             page = meta.page_for_static(path, base)
         else:

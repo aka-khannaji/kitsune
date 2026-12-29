@@ -40,6 +40,16 @@ export function fetchRail(kind) {
   return api.get(`/api/catalog/rail/${kind}`);
 }
 
+// Collections: the franchises in the catalogue, derived server-side from the
+// titles themselves.
+export function fetchCollections() {
+  return api.get("/api/catalog/collections");
+}
+
+export function fetchCollection(key) {
+  return api.get(`/api/catalog/collections/${encodeURIComponent(key)}`);
+}
+
 export function fetchGenres() {
   return api.get("/api/catalog/genres");
 }
