@@ -1147,8 +1147,7 @@ body {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 7px 16px 7px 8px;
+  padding: 9px 16px;
   border-radius: 9999px;
   border: 1px solid var(--shell-line);
   background: rgba(255, 255, 255, 0.05);
@@ -1161,22 +1160,7 @@ body {
   color: #0b0e14;
 }
 
-.provider-tile__icon {
-  width: 32px;
-  height: 32px;
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  border-radius: 9px;
-  background: #fff;
-  overflow: hidden;
-}
 
-.provider-tile__icon img {
-  width: 24px;
-  height: 24px;
-  object-fit: contain;
-}
 
 .provider-tile__text {
   display: grid;
@@ -1441,33 +1425,21 @@ body {
 }
 
 @media (max-width: 720px) {
+  /* One line of names on a phone: the count is the first thing to go. */
   .provider-tile {
-    padding: 0;
-    width: 46px;
-    height: 46px;
-    justify-content: center;
-    border-radius: 9999px;
-  }
-
-  .provider-tile__icon {
-    width: 46px;
-    height: 46px;
-    border-radius: 9999px;
-    background: #fff;
-  }
-
-  .provider-tile__icon img {
-    width: 28px;
-    height: 28px;
+    padding: 8px 14px;
   }
 
   .provider-tile__text {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
+    max-width: 150px;
+  }
+
+  .provider-tile__text small {
+    display: none;
+  }
+
+  .provider-tile__text strong {
+    font-size: 13px;
   }
 }
 
