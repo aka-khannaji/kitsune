@@ -289,6 +289,37 @@ async def _home_payload(session) -> dict | None:
     return payload
 
 
+# The airing band sits in the largest block of the phone viewport, so its
+# heading is the largest thing painted on the home page. Waiting for its own
+# request put that paint a round trip behind the rest of the page.
+_AIRING_PAYLOAD: dict = {"at": 0.0, "payload": None}
+
+
+async def _airing_payload(session) -> dict | None:
+    now = time.monotonic()
+    if _AIRING_PAYLOAD["payload"] is not None and now - _AIRING_PAYLOAD["at"] < 20:
+        return _AIRING_PAYLOAD["payload"]
+    try:
+        from . import airing as airing_schedule
+
+        payload = await airing_schedule.calendar(session, 7)
+    except Exception as exc:  # the band renders nothing rather than breaking
+        print(f"[home] inline airing skipped: {type(exc).__name__}: {exc}", flush=True)
+        return _AIRING_PAYLOAD["payload"]
+    if hasattr(payload, "model_dump"):
+        payload = payload.model_dump(mode="json")
+    _AIRING_PAYLOAD["payload"] = payload
+    _AIRING_PAYLOAD["at"] = now
+    return payload
+
+
+def _inline_script(element_id: str, payload) -> str:
+    data = json.dumps(payload, separators=(",", ":")).replace("</", "<\\/")
+    return (
+        '<script id="' + element_id + '" type="application/json">' + data + "</script>"
+    )
+
+
 async def _inject_home_payload(html: str, session, user) -> str:
     if user is not None:
         return html
@@ -302,10 +333,10 @@ async def _inject_home_payload(html: str, session, user) -> str:
         head_extra = (
             f'<link rel="preload" as="image" href="{art}" fetchpriority="high" />'
         )
-    data = json.dumps(payload, separators=(",", ":"))
-    # </script> inside JSON would close the tag early.
-    data = data.replace("</", "<\\/")
-    block = '<script id="kitsune-home" type="application/json">' + data + "</script>"
+    block = _inline_script("kitsune-home", payload)
+    airing = await _airing_payload(session)
+    if airing:
+        block += _inline_script("kitsune-airing", airing)
     return html.replace("</head>", head_extra + "</head>", 1).replace("</body>", block + "</body>", 1)
 
 

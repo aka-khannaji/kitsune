@@ -13,11 +13,29 @@ import { fetchAiring } from "../api/catalog";
 import { useNow } from "../hooks/useNow";
 import { countdown } from "../utils/format";
 
+// The server writes this week's schedule into the HTML alongside the home
+// payload. On a phone this band is the biggest block on the page, so its
+// heading is what the browser measures as the largest paint: reading it inline
+// keeps that paint with the rest of the page instead of a round trip later.
+function inlineAiring() {
+  if (typeof document === "undefined") return null;
+  const node = document.getElementById("kitsune-airing");
+  if (!node) return null;
+  try {
+    return JSON.parse(node.textContent || "null");
+  } catch {
+    return null;
+  }
+}
+
+const INLINE_AIRING = inlineAiring();
+
 export function AiringBand() {
-  const [data, setData] = useState(null);
+  const [data, setData] = useState(INLINE_AIRING);
   const now = useNow();
 
   useEffect(() => {
+    if (INLINE_AIRING) return undefined;
     let cancelled = false;
     fetchAiring(7)
       .then((payload) => {
