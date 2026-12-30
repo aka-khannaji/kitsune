@@ -3232,3 +3232,54 @@ body {
 
 .nav__links { order: 2; margin-left: auto; }
 .nav__mobile { order: 3; margin-left: 12px; }
+
+/* One pill, not a pill and two circles: the destinations and the two buttons
+   share a single capsule, the way the reference draws it. */
+.nav__links {
+  border-radius: 9999px 0 0 9999px;
+  border-right: 0;
+  padding-right: 2px;
+}
+
+.nav__mobile {
+  gap: 2px;
+  margin-left: 0;
+  padding: 6px 6px 6px 0;
+  border-radius: 0 9999px 9999px 0;
+  border: 1px solid var(--shell-line);
+  border-left: 0;
+  background: var(--shell-pill);
+  backdrop-filter: blur(24px);
+}
+
+.nav__mobile .nav__icon {
+  width: 34px;
+  height: 34px;
+  background: transparent;
+  border: 0;
+}
+
+.nav__mobile .nav__icon:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+@media (max-width: 767px) {
+  .nav__links {
+    display: none;
+  }
+
+  .nav__mobile {
+    border: 0;
+    background: transparent;
+    backdrop-filter: none;
+    padding: 0;
+    gap: 8px;
+  }
+
+  .nav__mobile .nav__icon {
+    width: 40px;
+    height: 40px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--shell-line);
+  }
+}
