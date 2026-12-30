@@ -3190,3 +3190,10 @@ body {
     height: 22px;
   }
 }
+
+/* The header is fixed and overlays the page, so the hero starts at the top of
+   the document and fills the first screen exactly. The 68px top margin pushed
+   the hero's bottom - and its dots - past the fold. */
+.home .hero {
+  margin-top: 0;
+}
