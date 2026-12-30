@@ -263,3 +263,15 @@ What each missing block needs:
 - **Cast** - not buildable from our data: the catalogue holds no credits. This
   needs a cast source (TMDB credits or AniList characters) and a decision about
   importing it, the same way the AniList catalogue depth needs one.
+
+## Episode list: what it says, and the optional upgrade (30 Dec)
+
+The title page now lists episodes. The catalogue holds an episode **count** per
+title and nothing per episode, so the rows are numbered - "Episode 1", "Episode
+2" - and the list says so under itself. No titles, no air dates, nothing
+invented. A long show opens with the first 24 rows and one button shows the rest.
+
+**Optional upgrade, not a blocker:** a per-episode import (TMDB has episode
+titles, air dates and stills for many shows; AniList gives counts, not episode
+lists). That would let each row carry a real title and date. It is a catalogue
+data change, so it waits for a decision, the same as the deeper character import.

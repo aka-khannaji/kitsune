@@ -31,6 +31,7 @@ import { RatingStars } from "../components/RatingStars";
 import { CommentThread } from "../components/CommentThread";
 import { CastRow } from "../components/CastRow";
 import { CollectionStrip } from "../components/CollectionStrip";
+import { EpisodeList } from "../components/EpisodeList";
 import { TitleRow } from "../components/TitleRow";
 
 export function TitlePage({ onNeedAuth }) {
@@ -267,6 +268,8 @@ export function TitlePage({ onNeedAuth }) {
           />
         </div>
       )}
+
+      <EpisodeList title={title} />
 
       <div className="title-comments">
         <CommentThread
