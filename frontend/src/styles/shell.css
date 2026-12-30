@@ -3128,3 +3128,65 @@ body {
     font-size: 32px;
   }
 }
+
+/* The row head holds a heading and, on some rows, a subtitle. Stacked, the
+   subtitle made the head 51px where the reference's is 26, which is where most
+   of the extra block height came from. The subtitle moves onto the same line. */
+.row__head {
+  min-height: 26px;
+}
+
+.row__head > div:first-child {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+}
+
+.row__subtitle {
+  margin: 0;
+  font-size: 12px;
+  color: var(--shell-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The track's bottom padding was a scrollbar gutter; the reference has none. */
+.row__track {
+  padding-bottom: 4px;
+}
+
+@media (max-width: 767px) {
+  .row__head {
+    min-height: 20px;
+  }
+
+  .row__subtitle {
+    font-size: 11px;
+  }
+}
+
+/* The arrows were setting the head's height at 40px. They are 26px now, the
+   same as the heading line, so a rail head is exactly one line tall. */
+.row__head {
+  height: 26px;
+  align-items: center;
+}
+
+.row__arrows button {
+  width: 26px;
+  height: 26px;
+  font-size: 15px;
+}
+
+@media (max-width: 767px) {
+  .row__head {
+    height: 20px;
+  }
+
+  .row__arrows button {
+    width: 22px;
+    height: 22px;
+  }
+}
