@@ -3074,3 +3074,57 @@ body {
     max-height: 24px;
   }
 }
+
+/* Closing pass, second block: the hero fills the first screen and its dots sit
+   at the bottom left above the provider row, cast avatars hold 96px on a phone,
+   search results land on 280x158, and the Collections heading takes the
+   reference's 48px/600 instead of the display face. */
+
+.hero {
+  min-height: 100svh;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-end;
+}
+
+.hero__content {
+  width: 100%;
+}
+
+.hero .hero__dots {
+  align-self: flex-start;
+  justify-self: start;
+  margin: 24px 0 0;
+}
+
+@media (max-width: 767px) {
+  .cast__item {
+    width: 112px;
+  }
+
+  .cast__image {
+    width: 96px;
+    height: 96px;
+  }
+
+  .hero .hero__dots {
+    margin-top: 18px;
+  }
+}
+
+.search-results__grid {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+.collections-page__head h1 {
+  font-family: var(--shell-font);
+  font-size: 48px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+@media (max-width: 767px) {
+  .collections-page__head h1 {
+    font-size: 32px;
+  }
+}
