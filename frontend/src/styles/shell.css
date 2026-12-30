@@ -2761,3 +2761,16 @@ body {
 .search-empty__actions .btn {
   width: auto;
 }
+
+/* The phone tab bar is fixed, so the page under it has to reserve its height or
+   the last thing on the page can never be scrolled clear of it. 73px is the bar;
+   the rest is breathing room, plus whatever the device's home indicator takes. */
+@media (max-width: 767px) {
+  .search-page {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .tabbar {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
