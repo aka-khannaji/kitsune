@@ -2584,3 +2584,180 @@ body {
   padding: 8px var(--shell-pad) 96px;
   max-width: 980px;
 }
+
+/* ---------------------------------------------------------------------------
+   Search landing, to the reference's measurements.
+
+   Measured on their search page at 1600 wide: a centred block - heading
+   42.4px/700, a 504px search field under it, suggestion pills 32px tall at
+   12px/500 with 6x14 padding, a 1px rgba(255,255,255,.15) border on
+   rgba(0,0,0,.4) - then a section heading at 20px/600 and a five-column grid of
+   243x137 cards, 16px apart.
+   ------------------------------------------------------------------------ */
+
+.search-page {
+  padding: 128px var(--shell-pad) 96px;
+}
+
+.search-hero {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 18px;
+}
+
+.search-hero__title {
+  margin: 0;
+  font-size: 42.4px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.search-hero__bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(504px, 100%);
+  padding: 12px 16px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.search-hero__bar:focus-within {
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.search-hero__icon {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  color: var(--shell-dim);
+}
+
+.search-hero__bar input {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: none;
+  border: 0;
+  outline: none;
+  color: #fff;
+  font-size: 15px;
+}
+
+.search-hero__bar input::placeholder {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.search-hero__clear {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.search-hero__chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 720px;
+}
+
+.chip--pill {
+  height: 32px;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(0, 0, 0, 0.4);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.chip--pill:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.chip--pill.chip--active {
+  background: #fff;
+  border-color: #fff;
+  color: #0b0e14;
+}
+
+.search-results {
+  margin-top: 56px;
+}
+
+.search-results .row__head {
+  align-items: baseline;
+  gap: 12px;
+}
+
+.search-results__count {
+  margin: 0;
+  font-size: 13px;
+}
+
+.search-results__grid {
+  grid-template-columns: repeat(auto-fill, minmax(243px, 1fr));
+  gap: 16px;
+  padding: 0;
+}
+
+@media (max-width: 767px) {
+  .search-page {
+    padding: 84px 16px 96px;
+  }
+
+  .search-hero {
+    gap: 14px;
+  }
+
+  .search-hero__title {
+    font-size: 26px;
+  }
+
+  .search-hero__bar {
+    padding: 10px 14px;
+  }
+
+  .search-results {
+    margin-top: 36px;
+  }
+
+  .search-results .row__head {
+    padding: 0;
+  }
+
+  .search-results__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+/* The landing heading is a bold sans in the reference, not the display serif
+   the site uses for the front-page title. */
+.search-hero__title {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* The empty state's two actions sit side by side, not stacked full width. */
+.search-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.search-empty__actions .btn {
+  width: auto;
+}
