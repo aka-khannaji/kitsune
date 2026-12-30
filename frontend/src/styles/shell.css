@@ -2948,3 +2948,129 @@ body {
     padding: 8px 10px;
   }
 }
+
+/* ==========================================================================
+   Closing pass, 30 Dec: the spacing system and the provider plates.
+
+   Measured against the reference at 1440 and 390. The reference runs every
+   rail as one block of 266px (148 on a phone) with no margin between blocks:
+   a 26px heading line, 14px of air, the 16:9 card, the caption under it, and
+   12px of padding inside the block. Ours had a 34px margin, a 6px heading gap,
+   a caption printed on the picture, and uneven spacing that read as holes.
+   ========================================================================== */
+
+.row {
+  margin: 0;
+  padding: 0 0 12px;
+}
+
+.row__head {
+  margin-bottom: 14px;
+}
+
+.row__head h2 {
+  line-height: 26px;
+}
+
+/* The caption belongs under the card, not printed across the picture. It is a
+   sibling of .card__stack, so it only has to stop being absolute. */
+.card__caption {
+  position: static;
+  display: block;
+  padding: 12px 2px 0;
+}
+
+.card__caption-title {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.card__caption-meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+/* Provider marks are app-icon plates, not pills: 74px square on desktop and
+   44px on a phone, with the mark contained inside and clear air around it.
+   The wide Crunchyroll lockup no longer fits a tile edge to edge. */
+.provider-row__track {
+  gap: 16px;
+  align-items: center;
+}
+
+.provider-tile {
+  width: 74px;
+  height: 74px;
+  padding: 0;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.provider-tile img {
+  max-width: 46px;
+  max-height: 46px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.provider-tile--wide img {
+  max-width: 54px;
+  max-height: 40px;
+}
+
+.provider-tile:hover {
+  background: #fff;
+  color: #0b0e14;
+}
+
+@media (max-width: 767px) {
+  .row {
+    padding-bottom: 10px;
+  }
+
+  .row__head {
+    margin-bottom: 9px;
+  }
+
+  .row__head h2 {
+    line-height: 20px;
+  }
+
+  .card__caption {
+    padding-top: 9px;
+  }
+
+  .card__caption-title {
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .provider-row__track {
+    gap: 12px;
+  }
+
+  .provider-tile {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+  }
+
+  .provider-tile img {
+    max-width: 28px;
+    max-height: 28px;
+  }
+
+  .provider-tile--wide img {
+    max-width: 32px;
+    max-height: 24px;
+  }
+}
