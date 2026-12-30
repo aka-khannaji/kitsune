@@ -7,11 +7,19 @@
 import { useState } from "react";
 import { login, register } from "../api/auth";
 
+// The seeded account, offered as one explicit action. It is not typed into the
+// fields by default: a dialog that is already filled in makes every visitor who
+// presses Sign in write their rating and comments as this person. A button says
+// what is happening, and the note under it says the account is shared.
+const DEMO_EMAIL = "aarav@kitsune.dev";
+const DEMO_PASSWORD = "kitsune123";
+
 export function AuthPanel({ onClose, onSuccess }) {
   const [mode, setMode] = useState("login");
-  // Both fields start empty. They used to be pre-filled with the seeded demo
-  // account, so anyone who opened the dialog and pressed Sign in became that
-  // user and everything they rated or commented was written as them.
+  // Both fields start empty, and the demo account is one click away instead.
+  // Pre-filling them meant anyone who opened the dialog and pressed Sign in
+  // became that user, and everything they rated or commented was written as
+  // them.
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
@@ -90,6 +98,26 @@ export function AuthPanel({ onClose, onSuccess }) {
               minLength={8}
             />
           </label>
+
+          {mode === "login" && (
+            <div className="modal__demo">
+              <button
+                type="button"
+                className="btn btn--glass"
+                onClick={() => {
+                  setEmail(DEMO_EMAIL);
+                  setPassword(DEMO_PASSWORD);
+                  setError(null);
+                }}
+              >
+                Use the demo account
+              </button>
+              <p className="muted">
+                One shared demo account, so anything you rate or comment is visible to the next
+                person who uses it. Create your own account below if you would rather keep it.
+              </p>
+            </div>
+          )}
 
           {error && <p className="error">{error}</p>}
 

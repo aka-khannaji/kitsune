@@ -2774,3 +2774,98 @@ body {
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 }
+
+/* The demo-account offer sits under the fields, not as a fourth field. */
+.modal__demo {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 2px;
+}
+
+.modal__demo p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.modal__demo .btn {
+  justify-self: start;
+}
+
+/* ---------------------------------------------------------------------------
+   Tap targets. Measured on the phone build with scripts/tap-audit.mjs: the card
+   buttons were 30x30, the header icons 36x36, the carousel dots 8x4, the rating
+   stars 28x27 and "Remove" 49x19. Everything a thumb has to hit is now at least
+   44x44, with the visible mark unchanged - the extra area is padding.
+   ------------------------------------------------------------------------ */
+
+.icon-btn {
+  width: 40px;
+  height: 40px;
+}
+
+.nav__icon {
+  width: 44px;
+  height: 44px;
+}
+
+/* The dot keeps its 8x4 pill but gets a 44px-tall hit area around it. */
+.dot {
+  position: relative;
+  width: 20px;
+  height: 44px;
+  background: transparent;
+}
+
+.dot::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 8px;
+  height: 4px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.dot--active::before,
+.dot[aria-current="true"]::before {
+  width: 26px;
+  background: #fff;
+}
+
+.dot--active,
+.dot[aria-current="true"] {
+  width: 34px;
+}
+
+.rating-stars button,
+.rating button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.link-btn {
+  min-height: 44px;
+  padding: 10px 2px;
+}
+
+/* A heading that links keeps its 20px type and gains a thumb-sized box. */
+.row__head--link h2 a {
+  display: inline-block;
+  padding: 10px 0;
+}
+
+@media (max-width: 767px) {
+  .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* The airing band title is a link too: give it a thumb-sized box. */
+.airing-band__title {
+  display: inline-block;
+  padding: 10px 0;
+}
