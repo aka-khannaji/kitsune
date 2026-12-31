@@ -7,7 +7,7 @@
 //   useCallback -> ask() keeps the same identity between renders
 //   useEffect   -> fetch the quota status once, when the page opens
 import { useCallback, useEffect, useRef, useState } from "react";
-import { fetchAssistantStatus, streamKitsune } from "../api/assistant";
+import { askKitsune, fetchAssistantStatus, streamKitsune } from "../api/assistant";
 
 const SESSION_KEY = "kitsune.ask.session";
 
@@ -65,8 +65,25 @@ export function useAskKitsune() {
         }
       });
     } catch (requestError) {
+      // The stream can fail on its own - a proxy that buffers events, a dropped
+      // connection, a server error mid-answer. The plain endpoint answers the
+      // same question from the same catalogue, so the page asks it once before
+      // it shows an error. One retry, never a loop.
       if (id === requestId.current) {
-        setError(requestError.message || "The assistant could not answer just now.");
+        try {
+          const fallback = await askKitsune(text, readSessionId());
+          if (id === requestId.current) {
+            setAnswer(fallback);
+            setStatus((current) =>
+              current ? { ...current, remaining: fallback.remaining } : current
+            );
+            setError(null);
+          }
+        } catch (fallbackError) {
+          if (id === requestId.current) {
+            setError(fallbackError.message || requestError.message || "The assistant could not answer just now.");
+          }
+        }
       }
     } finally {
       if (id === requestId.current) setLoading(false);

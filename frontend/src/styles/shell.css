@@ -3342,3 +3342,375 @@ main.search-page .page-head h1 {
 main .collection-page__head h1 {
   font-weight: 600 !important;
 }
+
+/* ==========================================================================
+   Ask Kitsune as a manga page. Panels, not bubbles: the assistant answers in a
+   bordered panel with halftone behind it, your line sits right-aligned, the
+   picks arrive as next-episode preview cards, and one small face in the corner
+   changes with the state. Everything is CSS - no images, no widget.
+   ========================================================================== */
+
+.manga {
+  max-width: 940px;
+  margin: 0 auto;
+  padding: 128px var(--shell-pad) 140px;
+  display: grid;
+  gap: 28px;
+}
+
+.manga__head {
+  display: grid;
+  gap: 10px;
+}
+
+.manga__kicker {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--shell-dim);
+}
+
+.manga__head h1 {
+  margin: 0;
+  font-family: var(--shell-font);
+  font-size: 44px;
+  line-height: 1.08;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.manga__sub {
+  margin: 0;
+  max-width: 56ch;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--shell-dim);
+}
+
+.manga__empty {
+  display: grid;
+  gap: 16px;
+}
+
+.manga__suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* One panel. A manga panel is a hard border with tone behind it; on a dark page
+   the tone is halftone dots rather than ink. */
+.panel {
+  position: relative;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 4px;
+  padding: 20px 22px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.panel--prompt {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 15px;
+}
+
+.panel--prompt p {
+  margin: 0;
+}
+
+.panel--suggest {
+  padding: 12px 16px;
+  font-size: 14px;
+  color: #fff;
+  text-align: left;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.panel--suggest:hover,
+.panel--suggest:focus-visible {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.34);
+}
+
+.manga__turn {
+  display: grid;
+  gap: 16px;
+}
+
+.panel--you {
+  justify-self: end;
+  max-width: 78%;
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.panel--you p {
+  margin: 4px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.panel__who {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--shell-dim);
+}
+
+.panel--answer {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 16px;
+  padding: 22px 24px 24px;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-size: 6px 6px;
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+/* Speed lines while it is thinking: the manga shorthand for motion. */
+.panel--thinking {
+  background-image: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255, 255, 255, 0.08) 0deg 1.2deg, transparent 1.2deg 4deg);
+  animation: manga-lines 6s linear infinite;
+}
+
+@keyframes manga-lines {
+  to {
+    background-position: 120px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel--thinking {
+    animation: none;
+  }
+}
+
+.panel--error,
+.panel--nothing {
+  border-color: rgba(255, 120, 120, 0.34);
+}
+
+.manga__answer-body {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* The answer arrives like a subtitle: sentence case, tight, readable over the
+   panel, and it never hides the picks underneath. */
+.manga__subtitle {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.5;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  color: #fff;
+  min-height: 1.5em;
+}
+
+.manga__note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--shell-dim);
+}
+
+.manga__typing {
+  margin: 0;
+  font-size: 15px;
+  color: var(--shell-dim);
+}
+
+.manga__ellipsis::after {
+  content: "";
+  animation: manga-dots 1.2s steps(4, end) infinite;
+}
+
+@keyframes manga-dots {
+  0% { content: ""; }
+  25% { content: "."; }
+  50% { content: ".."; }
+  75% { content: "..."; }
+}
+
+.manga__picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+/* The next-episode preview card: label, still, title over it, the facts, and one
+   line of why this one. */
+.preview-card {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 6px;
+  background: rgba(10, 12, 18, 0.55);
+  color: #fff;
+  transition: transform 160ms ease, border-color 160ms ease;
+}
+
+.preview-card:hover,
+.preview-card:focus-visible {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.38);
+}
+
+.preview-card__label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--shell-dim);
+}
+
+.preview-card__still {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #191c24;
+}
+
+.preview-card__still img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.preview-card__scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.86) 0%, rgba(0, 0, 0, 0.1) 55%);
+}
+
+.preview-card__title {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.preview-card__facts {
+  font-size: 11px;
+  color: var(--shell-dim);
+}
+
+.preview-card__reason {
+  font-size: 12px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+/* The face in the corner of a panel. */
+.sensei {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+
+.sensei svg {
+  width: 40px;
+  height: 40px;
+}
+
+.sensei__face {
+  fill: rgba(255, 255, 255, 0.1);
+  stroke: rgba(255, 255, 255, 0.55);
+  stroke-width: 1.6;
+}
+
+.sensei__eye,
+.sensei__dot {
+  fill: #fff;
+}
+
+.sensei__line {
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  fill: none;
+}
+
+.sensei--thinking .sensei__line {
+  animation: sensei-blink 1.6s ease-in-out infinite;
+}
+
+@keyframes sensei-blink {
+  50% { opacity: 0.35; }
+}
+
+.manga__composer {
+  position: sticky;
+  bottom: 84px;
+  display: flex;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(12, 14, 20, 0.92);
+  backdrop-filter: blur(16px);
+}
+
+.manga__composer input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-size: 15px;
+  padding: 0 12px;
+}
+
+.manga__composer input:focus {
+  outline: none;
+}
+
+@media (max-width: 767px) {
+  .manga {
+    padding: 92px 16px 120px;
+    gap: 20px;
+  }
+
+  .manga__head h1 {
+    font-size: 28px;
+  }
+
+  .panel--answer {
+    grid-template-columns: 34px 1fr;
+    gap: 12px;
+    padding: 18px 16px 20px;
+  }
+
+  .sensei,
+  .sensei svg {
+    width: 32px;
+    height: 32px;
+  }
+
+  .manga__picks {
+    grid-template-columns: 1fr;
+  }
+
+  .panel--you {
+    max-width: 88%;
+  }
+
+  .manga__composer {
+    bottom: 76px;
+  }
+}

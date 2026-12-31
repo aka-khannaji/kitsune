@@ -27,7 +27,7 @@ import { AiringPage } from "./pages/AiringPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { SearchPage } from "./pages/SearchPage";
 import { MyListPage } from "./pages/MyListPage";
-import { AskPage } from "./pages/AskPage";
+import { MangaChat } from "./pages/MangaChat";
 import { RailPage } from "./pages/RailPage";
 import { HistoryPage } from "./pages/HistoryPage";
 import { CollectionsPage } from "./pages/CollectionsPage";
@@ -140,7 +140,7 @@ function App() {
         <Route path="/airing" element={<AiringPage />} />
         <Route path="/search" element={<SearchPage onNeedAuth={onNeedAuth} />} />
         <Route path="/my-list" element={<MyListPage onNeedAuth={onNeedAuth} />} />
-        <Route path="/ask" element={<AskPage />} />
+        <Route path="/ask" element={<MangaChat />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
       </div>
