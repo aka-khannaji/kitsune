@@ -3283,3 +3283,62 @@ body {
     border: 1px solid var(--shell-line);
   }
 }
+
+/* Closing pass: the headings on the collection, list and history pages take the
+   reference's size and weight, and the cast heading holds 24px on a phone the
+   way theirs does. Measured off the reference at 1440 and 390: collection title
+   48/600 and 30/600, My List and Watch History 36/600 at both, cast heading
+   24/600 at both. */
+.collection-page__head h1 {
+  font-family: var(--shell-font);
+  font-size: 48px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.page-head h1,
+.page-head--plain h1 {
+  font-weight: 600;
+}
+
+.my-list-page .page-head h1,
+.history-page .page-head h1 {
+  font-family: var(--shell-font);
+  font-size: 36px;
+  font-weight: 600;
+}
+
+@media (max-width: 767px) {
+  .collection-page__head h1 {
+    font-size: 30px;
+  }
+
+  .my-list-page .page-head h1,
+  .history-page .page-head h1 {
+    font-size: 36px;
+  }
+
+  .cast h2 {
+    font-size: 24px;
+  }
+}
+
+/* Two weights that a more specific rule was winning: the collection title is
+   600 like the reference, and My list's heading is 36px. The list page reuses
+   the search page's shell class, and the search page's own title carries its
+   own class, so this reaches the list page only. */
+main .collection-page__head h1 {
+  font-weight: 600;
+}
+
+main.search-page .page-head h1 {
+  font-family: var(--shell-font);
+  font-size: 36px;
+  font-weight: 600;
+}
+
+/* The display face is set at 800 somewhere for page titles; the reference's
+   collection title is 600, so this one value is forced. */
+main .collection-page__head h1 {
+  font-weight: 600 !important;
+}
