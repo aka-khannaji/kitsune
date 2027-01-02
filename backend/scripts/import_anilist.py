@@ -33,6 +33,7 @@ import asyncio
 import json
 import re
 import time
+import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 
@@ -47,7 +48,7 @@ HEADERS = {
     "Accept": "application/json",
 }
 PAGE_SIZE = 50
-PAUSE_SECONDS = 2.2  # AniList allows ~30 requests a minute
+PAUSE_SECONDS = 2.6  # AniList allows ~30 requests a minute
 
 MEDIA = """
 id idMal
@@ -82,7 +83,14 @@ BUCKET_SORTS = {
 }
 
 
-def post(query: str, variables: dict, tries: int = 4) -> dict:
+def post(query: str, variables: dict, tries: int = 6) -> dict:
+    """One AniList request, waiting out a rate limit instead of failing.
+
+    AniList allows about 30 requests a minute and answers 429 with a reset
+    header when that is exceeded. A 429 is not a reason to lose the whole
+    import: it is a reason to wait for the window. Every other error is retried
+    with a short backoff and then raised.
+    """
     body = json.dumps({"query": query, "variables": variables}).encode()
     last: Exception | None = None
     for attempt in range(tries):
@@ -90,6 +98,19 @@ def post(query: str, variables: dict, tries: int = 4) -> dict:
             request = urllib.request.Request(API, data=body, headers=HEADERS)
             with urllib.request.urlopen(request, timeout=30) as response:
                 return json.loads(response.read().decode())
+        except urllib.error.HTTPError as exc:
+            last = exc
+            if exc.code == 429:
+                wait = 65.0
+                for header in ("Retry-After", "X-RateLimit-Reset"):
+                    value = exc.headers.get(header) if exc.headers else None
+                    if value and value.isdigit():
+                        wait = max(5.0, min(120.0, float(value)))
+                        break
+                print(f"  AniList rate limit, waiting {int(wait)}s", flush=True)
+                time.sleep(wait)
+                continue
+            time.sleep(2.0 * (attempt + 1))
         except Exception as exc:  # noqa: BLE001 - retried, then raised
             last = exc
             time.sleep(2.0 * (attempt + 1))

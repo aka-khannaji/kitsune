@@ -14,7 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.assistant import Filters, _hash, parse_question  # noqa: E402
+from app.assistant import Filters, _hash, parse_question, read_json_reply, reply_text  # noqa: E402
 
 CASES = [
     ("something dark and psychological under 25 episodes", {"genres": ["Psychological", "Thriller"], "max_episodes": 24}),
@@ -68,7 +68,46 @@ def check_relaxing() -> int:
     return failures
 
 
+def check_reply_shapes() -> int:
+    """A provider that answers with nothing must fail readably, not crash.
+
+    This is the bug that made a rate-limited Groq turn into a worse answer than
+    no fallback at all: OpenRouter's free router answers with content: null when
+    it picks a reasoning-only model, None.strip() raised AttributeError, and the
+    page could only say "OpenRouter did not answer (AttributeError)".
+    """
+    failures = 0
+    for body, expected in (
+        ({}, ""),
+        ({"choices": []}, ""),
+        ({"choices": [None]}, ""),
+        ({"choices": [{"message": None}]}, ""),
+        ({"choices": [{"message": {"content": None}}]}, ""),
+        ({"choices": [{"message": {"content": [{"type": "text", "text": "hi"}]}}]}, "hi"),
+        ({"choices": [{"message": {"content": '{"picks": []}'}}]}, '{"picks": []}'),
+    ):
+        actual = reply_text(body)
+        if actual != expected:
+            failures += 1
+            print(f"FAIL  reply_text({body!r}) was {actual!r}, expected {expected!r}")
+
+    for nothing in (None, "", "   ", {"not": "text"}):
+        try:
+            read_json_reply(nothing)
+        except ValueError:
+            continue
+        except Exception as exc:  # noqa: BLE001 - any other type is the bug
+            failures += 1
+            print(f"FAIL  read_json_reply({nothing!r}) raised {type(exc).__name__}, expected ValueError")
+        else:
+            failures += 1
+            print(f"FAIL  read_json_reply({nothing!r}) did not raise")
+
+    print(f"reply shapes: {7 + 4 - failures}/{7 + 4} checks passed")
+    return failures
+
+
 if __name__ == "__main__":
-    total = check_parser() + check_cache_key() + check_relaxing()
+    total = check_parser() + check_cache_key() + check_relaxing() + check_reply_shapes()
     print("ALL CHECKS PASSED" if total == 0 else f"{total} CHECK(S) FAILED")
     sys.exit(1 if total else 0)

@@ -557,6 +557,12 @@ def read_json_reply(text: str) -> dict:
     object. We ask for JSON, then take the outermost {...} we can find. Anything
     unparseable raises, and the caller treats that as a failed answer.
     """
+    if not isinstance(text, str) or not text.strip():
+        # A provider can answer with content: null (a reasoning-only reply, or
+        # a router that picked a model that said nothing). That is a failed
+        # reply and has to read like one - it used to raise AttributeError from
+        # None.strip(), which the caller could only report as a crash.
+        raise ValueError("empty reply")
     cleaned = text.strip()
     if cleaned.startswith("```"):
         cleaned = cleaned.strip("`")
@@ -584,6 +590,26 @@ async def _post_chat(provider: Provider, payload: dict) -> dict:
     return response.json()
 
 
+def reply_text(body: dict) -> str:
+    """The assistant text in a chat completion, whatever shape it arrived in.
+
+    A free router is not tidy: `choices` can be empty, the first choice can be
+    null, `message` can be missing, and `content` can be a string, a list of
+    parts, or null when the model only produced reasoning. Every one of those
+    used to end in an AttributeError that the caller could only report as
+    "(AttributeError)"; now each is a readable failure.
+    """
+    choices = body.get("choices") or []
+    choice = choices[0] if choices and isinstance(choices[0], dict) else {}
+    message = choice.get("message") or {}
+    content = message.get("content") if isinstance(message, dict) else None
+    if isinstance(content, list):
+        return "".join(
+            part.get("text") or "" for part in content if isinstance(part, dict)
+        )
+    return content if isinstance(content, str) else ""
+
+
 async def call_model(provider: Provider, messages: list[dict]) -> tuple[dict, dict]:
     """One call to an OpenAI-compatible chat endpoint.
 
@@ -606,19 +632,15 @@ async def call_model(provider: Provider, messages: list[dict]) -> tuple[dict, di
     }
     try:
         body = await _post_chat(provider, strict)
-        content = body["choices"][0]["message"]["content"]
-        if isinstance(content, list):  # some providers return content parts
-            content = "".join(part.get("text", "") for part in content if isinstance(part, dict))
-        return read_json_reply(content), body.get("usage", {})
+        return read_json_reply(reply_text(body)), body.get("usage") or {}
     except Exception as first_error:
-        body = await _post_chat(provider, base)
-        content = body["choices"][0]["message"]["content"]
-        if isinstance(content, list):
-            content = "".join(part.get("text", "") for part in content if isinstance(part, dict))
+        # The strict request may have been rejected (a free router can pick a
+        # model without JSON mode or reasoning_effort). Ask again plainly.
         try:
-            return read_json_reply(content), body.get("usage", {})
+            body = await _post_chat(provider, base)
         except Exception:
             raise first_error
+        return read_json_reply(reply_text(body)), body.get("usage") or {}
 
 
 # Bumped whenever the answer shape changes, so a stored answer from an older
