@@ -168,14 +168,57 @@ async def lifespan(app: FastAPI):
             from .db import SessionLocal
             from .vector_store import sync_index
 
-            async with SessionLocal() as session:
-                filled = await sync_index(session)
-            if filled:
-                print(f"vectors: embedded {filled} titles", flush=True)
+            total = 0
+            # An import can leave thousands of rows without a vector, so this
+            # keeps asking until nothing is missing rather than stopping at one
+            # batch. A complete index returns 0 on the first round.
+            for _ in range(40):
+                async with SessionLocal() as session:
+                    filled = await sync_index(session)
+                if not filled:
+                    break
+                total += filled
+                print(f"vectors: embedded {filled} titles ({total} this boot)", flush=True)
         except Exception as exc:  # noqa: BLE001 - Ask works without vectors
             print(f"vector sync skipped: {type(exc).__name__}: {exc}", flush=True)
 
     vector_task = asyncio.create_task(_sync_vectors())
+
+    # The demo seed is 78 titles. When AUTO_IMPORT asks for it and the catalogue
+    # is still that small, pull the real one from AniList once, in the
+    # background: "fetch" lands the rows and leaves embedding to the sync above
+    # on the next boot, "all" does both. Either way the flag is only read here.
+    auto_import = (os.getenv("AUTO_IMPORT") or "").strip().lower()
+    if auto_import in {"1", "fetch", "all"}:
+
+        async def _import_catalogue() -> None:
+            try:
+                from sqlalchemy import func, select
+
+                from .db import SessionLocal
+                from .models import Title
+                from scripts.import_anilist import fetch, row_from, token_estimate, upsert
+
+                async with SessionLocal() as session:
+                    count = (await session.execute(select(func.count(Title.id)))).scalar_one()
+                if count >= 1000:
+                    print(f"catalogue import skipped: {count} titles already", flush=True)
+                    return
+                catalogue = await asyncio.to_thread(fetch, 2000)
+                rows = [
+                    row_from(item, catalogue.buckets.get(int(item["id"]), []))
+                    for item in catalogue.media.values()
+                ]
+                print(
+                    f"catalogue import: fetched {len(rows)} titles, "
+                    f"embedding estimate {token_estimate(rows):,} tokens",
+                    flush=True,
+                )
+                await upsert(rows, embed=auto_import == "all")
+            except Exception as exc:  # noqa: BLE001 - a failed import must not stop the app
+                print(f"catalogue import failed: {type(exc).__name__}: {exc}", flush=True)
+
+        app.state.import_task = asyncio.create_task(_import_catalogue())
 
     # Everything above is done: open the gate.
     app.state.ready.set()

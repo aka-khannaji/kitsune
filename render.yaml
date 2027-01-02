@@ -37,3 +37,8 @@ services:
       # Set in the dashboard; with no value the read endpoint stays closed.
       - key: LEADS_TOKEN
         sync: false
+      # The demo seed is 78 titles. "fetch" pulls the real catalogue from
+      # AniList once (rows only, embedding follows on the next boot); "all"
+      # embeds in the same run. It skips itself once the catalogue is real.
+      - key: AUTO_IMPORT
+        value: "fetch"

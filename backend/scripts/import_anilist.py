@@ -213,7 +213,7 @@ def row_from(item: dict, buckets: list[str]) -> dict:
     }
 
 
-async def upsert(rows: list[dict]) -> tuple[int, int]:
+async def upsert(rows: list[dict], embed: bool = True) -> tuple[int, int]:
     from app.db import SessionLocal
     from app.models import Title
 
@@ -234,6 +234,9 @@ async def upsert(rows: list[dict]) -> tuple[int, int]:
             updated += 1
         await session.commit()
         print(f"catalogue: {created} created, {updated} updated", flush=True)
+        if not embed:
+            print("vectors: skipped (rows only; the boot sync embeds them next boot)", flush=True)
+            return created, updated
         embedded = await vector_store.sync_index(session, limit=100000)
         print(f"vectors: embedded {embedded} titles", flush=True)
     return created, updated
@@ -248,6 +251,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--target", type=int, default=2000, help="titles to aim for")
     parser.add_argument("--dry-run", action="store_true", help="fetch and report, write nothing")
+    parser.add_argument("--no-embed", action="store_true", help="write the rows, leave embedding to the boot sync")
     args = parser.parse_args()
 
     started = time.monotonic()
@@ -266,7 +270,7 @@ def main() -> None:
     if args.dry_run:
         print("dry run: nothing written, nothing embedded", flush=True)
         return
-    asyncio.run(upsert(rows))
+    asyncio.run(upsert(rows, embed=not args.no_embed))
 
 
 if __name__ == "__main__":
