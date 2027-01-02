@@ -67,6 +67,10 @@ _SMALL_VARIANTS = {file.name for file in _ART_DIR.glob("*-sm.webp")} if _ART_DIR
 def media_url(filename: str | None) -> str | None:
     if not filename:
         return None
+    # An imported title carries AniList's own CDN URL; only the demo seed's
+    # artwork lives under /media/. Prefixing a remote URL would 404 every card.
+    if filename.startswith(("http://", "https://")):
+        return filename
     small = f"{pathlib.Path(filename).stem}-sm.webp"
     return f"/media/{small}" if small in _SMALL_VARIANTS else f"/media/{filename}"
 

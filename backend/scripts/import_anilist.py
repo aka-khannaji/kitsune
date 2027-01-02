@@ -31,6 +31,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import pathlib
 import re
 import time
 import urllib.error
@@ -117,11 +118,35 @@ def post(query: str, variables: dict, tries: int = 6) -> dict:
     raise RuntimeError(f"AniList request failed: {last}")
 
 
+CACHE = pathlib.Path("/tmp/kitsune-anilist-pages.json")
+
+
+def _cache() -> dict:
+    try:
+        return json.loads(CACHE.read_text())
+    except Exception:
+        return {}
+
+
 def page(sort: str, number: int) -> tuple[list[dict], bool]:
+    key = f"{sort}:{number}"
+    cached = _cache().get(key)
+    if cached:
+        return cached["media"], cached["more"]
     payload = post(QUERY, {"page": number, "perPage": PAGE_SIZE, "sort": [sort]})
     data = payload.get("data") or {}
     block = (data.get("Page") or {})
-    return list(block.get("media") or []), bool((block.get("pageInfo") or {}).get("hasNextPage"))
+    media = list(block.get("media") or [])
+    more = bool((block.get("pageInfo") or {}).get("hasNextPage"))
+    # A page already served is never asked for twice: an interrupted import
+    # resumes from the pages on disk instead of spending the rate limit again.
+    store = _cache()
+    store[key] = {"media": media, "more": more}
+    try:
+        CACHE.write_text(json.dumps(store))
+    except Exception:
+        pass
+    return media, more
 
 
 def clean(text: str | None) -> str:
