@@ -33,6 +33,7 @@ ask_limiter = TokenBucket(settings.assistant_per_minute)
 async def stream_endpoint(
     payload: AskIn,
     personalize: bool = Query(True, description="set to false only to compare against a non-personalised answer"),
+    debug: bool = Query(False, description="add the failure's type to the error event; for the server's own checks"),
     session: AsyncSession = Depends(get_session),
     user: User | None = Depends(optional_user),
 ):
@@ -56,9 +57,28 @@ async def stream_endpoint(
         try:
             async for event in assistant.ask_stream(session, payload.query, user if personalize else None):
                 yield f"data: {json.dumps(event)}\n\n"
+            return
         except Exception as exc:  # never leave the stream hanging
             print(f"[ask] stream failed: {type(exc).__name__}: {exc}", flush=True)
-            yield f"data: {json.dumps({'type': 'error', 'message': 'The assistant could not answer just now.'})}\n\n"
+            failure = exc
+
+        # The stream is the nicer path, not the only one. The plain endpoint
+        # answers the same question from the same catalogue, so a stream that
+        # dies still gets a person a real answer instead of an error panel.
+        try:
+            # A failed statement can leave the session's transaction aborted;
+            # the plain path would fail on the same poisoned session.
+            await session.rollback()
+            answer = await assistant.ask(session, payload.query, user if personalize else None)
+            yield f"data: {json.dumps({'type': 'done', 'answer': answer})}\n\n"
+            return
+        except Exception as second:  # nothing left to try
+            print(f"[ask] plain fallback failed: {type(second).__name__}: {second}", flush=True)
+
+        message = "The assistant could not answer just now."
+        if debug:
+            message = f"{message} [{type(failure).__name__}: {failure}]"
+        yield f"data: {json.dumps({'type': 'error', 'message': message})}\n\n"
 
     return StreamingResponse(
         events(),
