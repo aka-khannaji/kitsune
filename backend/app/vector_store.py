@@ -71,6 +71,14 @@ async def load_vectors(session: AsyncSession, max_age: float = CACHE_SECONDS) ->
             )
         ).all()
     except Exception:
+        # A statement that fails (no embedding column on this deployment, no
+        # pgvector extension) leaves the session's transaction aborted, and
+        # every query after it would fail too. Roll back so the caller can
+        # carry on without vectors.
+        try:
+            await session.rollback()
+        except Exception:
+            pass
         return _CACHE["vectors"]
     vectors = {int(row[0]): embeddings.from_sql_literal(row[1]) for row in rows}
     if vectors:

@@ -46,6 +46,11 @@ export function useAskKitsune() {
     setAnswer(null);
     setStreamedIntro("");
 
+    // An error that arrives as an event, not as a failed request, still means
+    // the stream could not answer. Remember it so the plain endpoint below
+    // gets its one try, exactly as it does for a dropped connection.
+    let inBandError = null;
+
     try {
       await streamKitsune(text, readSessionId(), (event) => {
         if (id !== requestId.current) return;
@@ -61,9 +66,10 @@ export function useAskKitsune() {
             current ? { ...current, remaining: event.answer.remaining } : current
           );
         } else if (event.type === "error") {
-          setError(event.message || "The assistant could not answer just now.");
+          inBandError = event.message || "The assistant could not answer just now.";
         }
       });
+      if (inBandError) throw new Error(inBandError);
     } catch (requestError) {
       // The stream can fail on its own - a proxy that buffers events, a dropped
       // connection, a server error mid-answer. The plain endpoint answers the
