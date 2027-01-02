@@ -287,6 +287,7 @@ async def search(
     genre: str | None = None,
     free: bool = False,
     limit: int = Query(40, ge=1, le=60),
+    offset: int = Query(0, ge=0),
     session: AsyncSession = Depends(get_session),
     user: User | None = Depends(optional_user),
 ):
@@ -300,7 +301,9 @@ async def search(
         stmt = stmt.where(Title.genres.contains([genre]))
     if free:
         stmt = stmt.where(free_exists())
-    stmt = stmt.order_by(Title.popularity.desc().nullslast()).limit(limit)
+    # offset is here so the whole catalogue can be walked 60 at a time; the
+    # evals measure retrieval over everything, not over the first page.
+    stmt = stmt.order_by(Title.popularity.desc().nullslast()).offset(offset).limit(limit)
     titles = list((await session.execute(stmt)).scalars())
     stats = await _stats_map(session, [t.id for t in titles])
     wl = await _watchlist_ids(session, user)

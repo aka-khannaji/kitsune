@@ -318,6 +318,7 @@ def main() -> None:
     parser.add_argument("--target", type=int, default=2000, help="titles to aim for")
     parser.add_argument("--dry-run", action="store_true", help="fetch and report, write nothing")
     parser.add_argument("--no-embed", action="store_true", help="write the rows, leave embedding to the boot sync")
+    parser.add_argument("--dump", default="", help="write the fetched rows as catalogue JSON (for the evals)")
     args = parser.parse_args()
 
     started = time.monotonic()
@@ -332,6 +333,30 @@ def main() -> None:
     )
     tokens = token_estimate(rows)
     print(f"embedding estimate: {tokens:,} tokens for the whole catalogue", flush=True)
+
+    if args.dump:
+        cards = [
+            {
+                "id": number,
+                "slug": row["slug"],
+                "title": row["title"],
+                "poster": row["poster"],
+                "year": row["year"],
+                "episodes": row["episodes"],
+                "format": row["format"],
+                "score": row["score"],
+                "genres": row["genres"],
+                "tags": [],
+                "synopsis": row["synopsis"][:320],
+                "rating_avg": 0.0,
+                "rating_count": 0,
+                "free": False,
+                "duration_minutes": row["duration"],
+            }
+            for number, row in enumerate(rows, 1)
+        ]
+        pathlib.Path(args.dump).write_text(json.dumps(cards))
+        print(f"dumped {len(cards)} catalogue cards to {args.dump}", flush=True)
 
     if args.dry_run:
         print("dry run: nothing written, nothing embedded", flush=True)
