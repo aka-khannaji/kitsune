@@ -271,6 +271,19 @@ async def seed(keep: bool = False) -> None:
 
         await session.commit()
 
+        # Ask's hybrid search needs one vector per title, and a fresh seed leaves
+        # the column empty - the one-off backfill script was the only thing that
+        # ever filled it, so a seeded catalogue answered lexical-only. Best
+        # effort: no key, or a provider that refuses, must not fail a seed.
+        try:
+            from . import vector_store
+
+            embedded = await vector_store.sync_index(session)
+            if embedded:
+                print(f"vectors: embedded {embedded} titles", flush=True)
+        except Exception as exc:  # noqa: BLE001 - the catalogue is still usable
+            print(f"vectors: skipped ({type(exc).__name__}: {exc})", flush=True)
+
     print(f"seeded {len(titles)} titles, {comments_added} comments, {len(users)} demo accounts (password: {DEMO_PASSWORD})")
 
 

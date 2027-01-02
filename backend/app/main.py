@@ -159,10 +159,29 @@ async def lifespan(app: FastAPI):
     except Exception as exc:
         print(f"taxonomy backfill skipped: {type(exc).__name__}: {exc}", flush=True)
 
+    # Ask's semantic half reads one vector per title. A seed or an import adds
+    # rows with none, so the index is topped up after boot instead of being
+    # left to whoever remembers to run the one-off script. A complete index
+    # costs one SELECT here; nothing is re-embedded that already has a vector.
+    async def _sync_vectors() -> None:
+        try:
+            from .db import SessionLocal
+            from .vector_store import sync_index
+
+            async with SessionLocal() as session:
+                filled = await sync_index(session)
+            if filled:
+                print(f"vectors: embedded {filled} titles", flush=True)
+        except Exception as exc:  # noqa: BLE001 - Ask works without vectors
+            print(f"vector sync skipped: {type(exc).__name__}: {exc}", flush=True)
+
+    vector_task = asyncio.create_task(_sync_vectors())
+
     # Everything above is done: open the gate.
     app.state.ready.set()
 
     yield
+    vector_task.cancel()
     await engine.dispose()
 
 

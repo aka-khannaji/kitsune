@@ -108,3 +108,66 @@ async def missing(session: AsyncSession) -> list[tuple[int, str]]:
         )
     ).all()
     return [(int(row[0]), row[1]) for row in rows]
+
+
+async def sync_index(session: AsyncSession, limit: int = 200, batch: int = 32) -> int:
+    """Embed the titles that have no vector yet, so the index matches the catalogue.
+
+    The column is filled by a one-off script today, and nothing fills it again
+    when the catalogue changes: a seed or an import adds rows with a NULL
+    embedding, and Ask's semantic half scores those rows 0.0, so a new title can
+    never beat an old one on meaning however well it fits. This is the step that
+    runs after a change instead of a re-train: only rows with no vector are
+    touched, so a boot with a complete index costs one SELECT and nothing else.
+
+    It refuses to run with no embedding provider. `embeddings.embed` falls back
+    to a lexical hash vector in that case, and writing that into the column
+    would rank the catalogue by character n-grams at the same weight as real
+    meaning - a wrong answer that looks like a working one. Lexical-only search
+    is the honest state when no provider is configured.
+
+    Best effort by design: a provider that is down or unpaid returns 0 and the
+    app keeps answering from the catalogue, exactly as it does today.
+    """
+    if embeddings.provider() is None:
+        return 0
+    if not await ensure_schema(session):
+        return 0
+
+    rows = (
+        await session.execute(
+            text(
+                "SELECT id, title, genres, synopsis FROM titles "
+                "WHERE embedding IS NULL ORDER BY id LIMIT :limit"
+            ),
+            {"limit": limit},
+        )
+    ).all()
+    if not rows:
+        return 0
+
+    import asyncio
+
+    written = 0
+    for start in range(0, len(rows), batch):
+        chunk = rows[start : start + batch]
+        texts = [
+            embeddings.title_text(
+                {"title": row[1], "genres": list(row[2] or []), "synopsis": row[3] or ""}
+            )
+            for row in chunk
+        ]
+        try:
+            # The provider call is blocking; keep it off the event loop so a
+            # boot does not stall requests that arrive while it runs.
+            vectors = await asyncio.to_thread(embeddings.embed, texts)
+        except Exception as exc:  # noqa: BLE001 - a dead provider is not a crash
+            print(f"[vectors] sync stopped: {type(exc).__name__}: {exc}", flush=True)
+            break
+        if len(vectors) != len(chunk):
+            print(f"[vectors] sync stopped: {len(vectors)} vectors for {len(chunk)} titles", flush=True)
+            break
+        written += await save_vectors(
+            session, {int(row[0]): vector for row, vector in zip(chunk, vectors)}
+        )
+    return written
