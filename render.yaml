@@ -41,4 +41,4 @@ services:
       # AniList once (rows only, embedding follows on the next boot); "all"
       # embeds in the same run. It skips itself once the catalogue is real.
       - key: AUTO_IMPORT
-        value: "fetch"
+        value: "all"

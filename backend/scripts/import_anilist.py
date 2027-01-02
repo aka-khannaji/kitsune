@@ -259,10 +259,30 @@ def row_from(item: dict, buckets: list[str]) -> dict:
     }
 
 
-async def upsert(rows: list[dict], embed: bool = True) -> tuple[int, int]:
-    from app.db import SessionLocal
+async def upsert(rows: list[dict], embed: bool = True, attempts: int = 2) -> tuple[int, int]:
+    """Write the rows, then embed them.
+
+    The fetch takes minutes, and Neon closes a connection that sits idle that
+    long, so the first write landed on a closed socket ("InterfaceError:
+    connection is closed"). The pool is rebuilt before writing and the whole
+    write is tried again once; the rows are matched on (source, source_id), so
+    a retry updates rather than duplicates.
+    """
+    from app.db import SessionLocal, engine
     from app.models import Title
 
+    last: Exception | None = None
+    for attempt in range(attempts):
+        try:
+            await engine.dispose()  # a fresh connection, not one that idled through the fetch
+            return await _upsert_once(rows, embed, SessionLocal, Title)
+        except Exception as exc:  # noqa: BLE001 - retried, then raised
+            last = exc
+            print(f"catalogue write failed ({type(exc).__name__}: {exc}), retrying", flush=True)
+    raise RuntimeError(f"catalogue write failed: {last}")
+
+
+async def _upsert_once(rows: list[dict], embed: bool, SessionLocal, Title) -> tuple[int, int]:
     created = updated = 0
     async with SessionLocal() as session:
         existing = {
